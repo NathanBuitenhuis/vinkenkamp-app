@@ -38,7 +38,7 @@
           <input id="invNaam" name="naam" autocapitalize="words" autocomplete="username" required>
         </label>
         <label>Pincode
-          <input id="invPin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" minlength="4" placeholder="4 cijfers" autocomplete="current-password" required>
+          <input id="invPin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" minlength="4" placeholder="4 cijfers" autocomplete="current-password" required>
         </label>
         <p id="loginFout" class="fout" hidden></p>
         <button class="hoofdknop" type="submit">Inloggen</button>
@@ -62,6 +62,31 @@
     <section id="dagTeam" class="kaart"></section>
   </main>
 
+  <!-- Beheer (alleen beheerders) -->
+  <main id="schermBeheer" class="scherm" hidden>
+    <p class="groet">Beheer</p>
+    <p id="beheerFout" class="fout" hidden></p>
+    <section id="pinMelding" class="kaart melding" hidden></section>
+    <section class="kaart">
+      <h2>Rooster aanpassen</h2>
+      <p class="sub">Het rooster pas je aan in de Google Sheet. De app neemt wijzigingen binnen 5 minuten over.</p>
+      <a id="knopSheet" class="hoofdknop knoplink" href="#" target="_blank" rel="noopener noreferrer">Rooster openen</a>
+    </section>
+    <section id="beheerLijst" class="kaart"></section>
+    <section class="kaart">
+      <h2>Nieuwe collega</h2>
+      <form id="formNieuw" class="nieuw" autocomplete="off">
+        <input id="invNieuw" placeholder="Voornaam zoals in het rooster" autocapitalize="words" maxlength="30">
+        <button class="kleinknop" type="submit">Toevoegen</button>
+      </form>
+    </section>
+    <section class="kaart">
+      <h2>Veiligheid</h2>
+      <p class="sub">Telefoon kwijt of iets niet vertrouwd? Log alle telefoons in één keer uit.</p>
+      <button id="knopIedereenUit" class="kleinknop rood breed">Iedereen uitloggen</button>
+    </section>
+  </main>
+
   <p id="status" class="status"></p>
 
   <nav class="onder" id="nav" hidden>
@@ -72,6 +97,10 @@
     <button data-scherm="schermTeam">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Z"/></svg>
       Wie werkt er
+    </button>
+    <button data-scherm="schermBeheer" id="navBeheer" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5l-9-4Zm0 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 14c-2.3-.8-4.3-2.6-5.4-4.8 1.2-1.4 3.2-2.2 5.4-2.2s4.2.8 5.4 2.2C16.3 18.4 14.3 20.2 12 21Z"/></svg>
+      Beheer
     </button>
     <button id="knopVernieuw">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 0 1 7.4 5H17v2h6V5h-2v2.3A10 10 0 1 0 22 12h-2a8 8 0 1 1-8-8Z"/></svg>

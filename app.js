@@ -100,12 +100,13 @@
 
   /* ---------- schermen ---------- */
   function toonScherm(id) {
-    ['schermLogin', 'schermMijn', 'schermTeam'].forEach((s) => { $(s).hidden = s !== id; });
+    ['schermLogin', 'schermMijn', 'schermTeam', 'schermBeheer'].forEach((s) => { $(s).hidden = s !== id; });
     const ingelogd = id !== 'schermLogin';
     $('nav').hidden = !ingelogd;
     $('knopUit').hidden = !ingelogd;
     document.querySelectorAll('.onder button[data-scherm]').forEach((b) => b.classList.toggle('actief', b.dataset.scherm === id));
     window.scrollTo(0, 0);
+    if (id === 'schermBeheer') beheerActie('overzicht');
   }
 
   function toonLogin(fout) {
@@ -120,6 +121,7 @@
     if (!data) return;
     renderMijn();
     renderTeam();
+    $('navBeheer').hidden = !data.beheerder;
     zetStatus('Bijgewerkt: ' + tijdTekst(data.bijgewerkt) + (DEMO ? ' · testversie met voorbeeldnamen' : ''));
     if ($('schermLogin').hidden === false) toonScherm('schermMijn');
   }
@@ -183,10 +185,62 @@
       : '<p class="sub" style="margin:0">Niemand ingeroosterd.</p>');
   }
 
+  /* ---------- beheer (alleen voor beheerders) ---------- */
+  let beheerMelding = null;
+
+  async function beheerActie(actie, naam) {
+    const login = lees(OPSLAG_LOGIN);
+    if (!login || !data || !data.beheerder) return;
+    $('beheerFout').hidden = true;
+    if (actie !== 'overzicht') beheerMelding = null;
+    try {
+      const res = await haalOp({ sleutel: login.sleutel, actie: actie, naam: naam || '' });
+      if (!res.ok) {
+        if (res.opnieuw) { wis(OPSLAG_LOGIN); wis(OPSLAG_DATA); return toonLogin(res.fout); }
+        $('beheerFout').textContent = res.fout; $('beheerFout').hidden = false; return;
+      }
+      if (res.sleutel) schrijf(OPSLAG_LOGIN, { naam: login.naam, sleutel: res.sleutel });
+      if (res.melding) beheerMelding = res.melding;
+      renderBeheer(res);
+    } catch (e) {
+      $('beheerFout').textContent = 'Geen verbinding. Probeer het opnieuw.'; $('beheerFout').hidden = false;
+    }
+  }
+
+  function renderBeheer(res) {
+    $('knopSheet').href = res.sheetUrl || '#';
+    $('pinMelding').hidden = !beheerMelding;
+    if (beheerMelding) {
+      $('pinMelding').innerHTML = '<h2>Nieuwe pincode voor ' + esc(beheerMelding.naam) + '</h2>' +
+        '<div class="pin">' + esc(beheerMelding.pin) + '</div>' +
+        '<p class="sub" style="margin:0">Geef deze persoonlijk door. De oude pincode werkt niet meer en die telefoon is uitgelogd.</p>';
+    }
+    const lijst = res.overzicht || [];
+    const statusTekst = { actief: 'Actief', geblokkeerd: 'Geblokkeerd', geen: 'Nog geen pincode' };
+    $('beheerLijst').innerHTML = '<h2>Collega\'s</h2>' + lijst.map((p) =>
+      '<div class="rij"><span class="naam"><span class="avatar">' + esc(p.naam.charAt(0).toUpperCase()) + '</span>' +
+      '<span>' + esc(p.naam) + (p.beheerder ? ' <span class="rol">beheerder</span>' : '') +
+      '<br><span class="label ' + (p.status === 'actief' ? 'ok' : p.status === 'geblokkeerd' ? 'ziek' : 'vrij') + '">' + statusTekst[p.status] + '</span>' +
+      (p.inRooster ? '' : ' <span class="rol">niet in rooster</span>') + '</span></span>' +
+      '<span class="knoppen">' +
+      '<button class="kleinknop" data-actie="pincode" data-naam="' + esc(p.naam) + '">' + (p.status === 'geen' ? 'Pincode maken' : 'Nieuwe pincode') + '</button>' +
+      (p.naam !== data.naam && p.status === 'actief' ? '<button class="kleinknop rood" data-actie="blokkeren" data-naam="' + esc(p.naam) + '">Blokkeren</button>' : '') +
+      (p.naam !== data.naam && !p.inRooster && p.status !== 'geen' ? '<button class="kleinknop rood" data-actie="verwijderen" data-naam="' + esc(p.naam) + '">Verwijderen</button>' : '') +
+      '</span></div>').join('');
+  }
+
+  const bevestig = {
+    pincode: (n) => 'Nieuwe pincode maken voor ' + n + '? Een oude pincode werkt dan niet meer.',
+    blokkeren: (n) => n + ' blokkeren? ' + n + ' kan dan niet meer inloggen tot je een nieuwe pincode maakt.',
+    verwijderen: (n) => n + ' uit de lijst verwijderen?',
+    uitloggen: () => 'Alle telefoons uitloggen? Iedereen moet daarna opnieuw inloggen met naam en pincode.',
+  };
+
   /* ---------- demo (alleen voorbeeldnamen, geen echte gegevens) ---------- */
   function demoData(verzoek) {
     let naam = verzoek.naam, pin = verzoek.pin;
     if (verzoek.sleutel) { naam = String(verzoek.sleutel).replace(/^demo\./, ''); pin = '1234'; }
+    if (verzoek.actie) return demoBeheer(verzoek);
     const namen = ['Sanne', 'Tim', 'Lotte', 'Bram', 'Eva', 'Ruben'];
     const gevonden = namen.find((n) => n.toLowerCase() === String(naam).trim().toLowerCase());
     if (!gevonden || pin !== '1234') return { ok: false, fout: 'Naam of pincode klopt niet.' };
@@ -209,10 +263,40 @@
         team: team,
       });
     }
-    return { ok: true, naam: gevonden, sleutel: 'demo.' + gevonden, bijgewerkt: new Date().toISOString(), dagen: dagen };
+    return { ok: true, naam: gevonden, beheerder: gevonden === 'Sanne', sleutel: 'demo.' + gevonden, bijgewerkt: new Date().toISOString(), dagen: dagen };
+  }
+
+  const demoPins = { Sanne: 'actief', Tim: 'actief', Lotte: 'actief', Bram: 'geblokkeerd', Eva: 'actief', Ruben: 'geen' };
+  function demoBeheer(v) {
+    const n = v.naam;
+    if (v.actie === 'pincode') demoPins[n] = 'actief';
+    if (v.actie === 'blokkeren') demoPins[n] = 'geblokkeerd';
+    return {
+      ok: true, sleutel: v.sleutel, sheetUrl: '#',
+      melding: v.actie === 'pincode' ? { naam: n, pin: String(1000 + Math.floor(Math.random() * 9000)) } : null,
+      overzicht: Object.keys(demoPins).map((k) => ({ naam: k, status: demoPins[k], beheerder: k === 'Sanne', inRooster: true })),
+    };
   }
 
   /* ---------- gebeurtenissen ---------- */
+  $('beheerLijst').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-actie]');
+    if (!b) return;
+    if (!window.confirm(bevestig[b.dataset.actie](b.dataset.naam))) return;
+    beheerActie(b.dataset.actie, b.dataset.naam);
+  });
+  $('formNieuw').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const n = $('invNieuw').value.trim();
+    if (!n) return;
+    if (!window.confirm('Pincode maken voor ' + n + '? Gebruik dezelfde naam als bovenaan de kolom in het rooster.')) return;
+    $('invNieuw').value = '';
+    beheerActie('pincode', n);
+  });
+  $('knopIedereenUit').addEventListener('click', () => {
+    if (window.confirm(bevestig.uitloggen())) beheerActie('uitloggen');
+  });
+
   $('formLogin').addEventListener('submit', async (e) => {
     e.preventDefault();
     const knop = e.target.querySelector('button');

@@ -164,3 +164,16 @@ input:focus { outline: none; border-color: var(--oranje); background: #fff; }
 }
 .onder svg { width: 24px; height: 24px; fill: currentColor; }
 .onder button.actief { color: var(--oranje); }
+
+/* Beheer */
+.melding { border-color: var(--blauw); background: var(--blauw-licht); }
+.melding .pin { font-family: 'Sansita', sans-serif; font-size: 40px; font-weight: 800; letter-spacing: .25em; color: var(--blauw); margin: 2px 0 8px; }
+.knoplink { display: block; text-align: center; text-decoration: none; }
+.knoppen { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.kleinknop { border: 1.5px solid var(--blauw); color: var(--blauw); background: #fff; border-radius: 10px; padding: 7px 12px; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.kleinknop.rood { border-color: var(--rood); color: var(--rood); }
+.kleinknop.breed { width: 100%; padding: 12px; }
+.label.ok { background: #e7f6ec; color: #1e7b3f; }
+.nieuw { display: flex; gap: 8px; }
+.nieuw input { margin-top: 0; }
+.rij .naam > span:last-child { line-height: 1.3; }
