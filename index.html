@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vinkenkamp Rooster</title>
+  <meta name="theme-color" content="#226e3e">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Rooster">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="titel">
+      <img src="icons/icon-192.png" alt="" width="28" height="28">
+      <span>Rooster</span>
+    </div>
+    <button id="knopUit" class="tekstknop" hidden>Uitloggen</button>
+  </header>
+
+  <!-- Inloggen -->
+  <main id="schermLogin" class="scherm" hidden>
+    <div class="kaart login">
+      <h1>Welkom</h1>
+      <p class="sub">Log in met je naam en de pincode die je van de planner hebt gekregen.</p>
+      <form id="formLogin" autocomplete="off">
+        <label>Naam
+          <input id="invNaam" name="naam" autocapitalize="words" autocomplete="username" required>
+        </label>
+        <label>Pincode
+          <input id="invPin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" required>
+        </label>
+        <p id="loginFout" class="fout" hidden></p>
+        <button class="hoofdknop" type="submit">Inloggen</button>
+      </form>
+      <p id="demoTip" class="sub klein" hidden>Testversie: log in met naam <b>Sanne</b> en pincode <b>1234</b>.</p>
+    </div>
+  </main>
+
+  <!-- Mijn rooster -->
+  <main id="schermMijn" class="scherm" hidden>
+    <p class="groet" id="groet"></p>
+    <section id="volgende" class="kaart volgende"></section>
+    <div id="mijnLijst"></div>
+  </main>
+
+  <!-- Team per dag -->
+  <main id="schermTeam" class="scherm" hidden>
+    <div id="dagStrip" class="dagstrip" role="tablist"></div>
+    <section id="dagInfo" class="kaart"></section>
+    <section id="dagTeam" class="kaart"></section>
+  </main>
+
+  <p id="status" class="status"></p>
+
+  <nav class="onder" id="nav" hidden>
+    <button data-scherm="schermMijn" class="actief">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5Z"/></svg>
+      Mijn rooster
+    </button>
+    <button data-scherm="schermTeam">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Z"/></svg>
+      Wie werkt er
+    </button>
+    <button id="knopVernieuw">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 0 1 7.4 5H17v2h6V5h-2v2.3A10 10 0 1 0 22 12h-2a8 8 0 1 1-8-8Z"/></svg>
+      Vernieuwen
+    </button>
+  </nav>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

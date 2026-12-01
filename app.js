@@ -1,0 +1,263 @@
+/* Vinkenkamp Rooster – app */
+(function () {
+  'use strict';
+
+  const CFG = window.ROOSTER_CONFIG || {};
+  const DEMO = !CFG.endpoint;
+  const OPSLAG_LOGIN = 'vk_login';
+  const OPSLAG_DATA = 'vk_data';
+  const WD = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+  const WD_LANG = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+  const MND = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+
+  const $ = (id) => document.getElementById(id);
+  let data = null;
+  let gekozenDag = null;
+
+  /* ---------- opslag (veilig als opslag geblokkeerd is) ---------- */
+  function lees(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function schrijf(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* niets */ } }
+  function wis(k) { try { localStorage.removeItem(k); } catch (e) { /* niets */ } }
+
+  /* ---------- datums ---------- */
+  function isoVan(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function datumVan(iso) { const p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function vandaagIso() { return isoVan(new Date()); }
+  function weekNr(d) {
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dag = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - dag);
+    const jan1 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    return Math.ceil(((t - jan1) / 86400000 + 1) / 7);
+  }
+  function mooiDatum(iso) {
+    const d = datumVan(iso);
+    const v = vandaagIso();
+    const morgen = isoVan(new Date(Date.now() + 86400000));
+    const pre = iso === v ? 'Vandaag, ' : iso === morgen ? 'Morgen, ' : '';
+    return pre + WD_LANG[d.getDay()] + ' ' + d.getDate() + ' ' + MND[d.getMonth()];
+  }
+
+  /* ---------- soort dienst ---------- */
+  function soort(tekst) {
+    const t = tekst.toLowerCase();
+    if (/ziek/.test(t)) return 'ziek';
+    if (/verlof|vakantie|\bvrij\b|gesloten/.test(t)) return 'vrij';
+    return 'werk';
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function itemHtml(it) {
+    const s = soort(it.tekst);
+    const rol = it.rol ? '<span class="rol">' + esc(it.rol) + '</span>' : '';
+    if (s === 'werk') return '<div class="item">' + esc(it.tekst) + rol + '</div>';
+    return '<div><span class="label ' + s + '">' + esc(it.tekst) + '</span>' + rol + '</div>';
+  }
+
+  /* ---------- ophalen ---------- */
+  async function haalOp(naam, pin) {
+    if (DEMO) return demoData(naam, pin);
+    const r = await fetch(CFG.endpoint, {
+      method: 'POST',
+      body: JSON.stringify({ naam: naam, pin: pin }),
+      redirect: 'follow',
+    });
+    if (!r.ok) throw new Error('netwerk');
+    return r.json();
+  }
+
+  async function vernieuw(stil) {
+    const login = lees(OPSLAG_LOGIN);
+    if (!login) return toonLogin();
+    if (!stil) zetStatus('Rooster ophalen…');
+    try {
+      const res = await haalOp(login.naam, login.pin);
+      if (!res.ok) {
+        wis(OPSLAG_LOGIN); wis(OPSLAG_DATA);
+        toonLogin(res.fout);
+        return;
+      }
+      data = res;
+      schrijf(OPSLAG_DATA, res);
+      render();
+    } catch (e) {
+      zetStatus(data ? 'Geen verbinding. Je ziet het rooster van ' + tijdTekst(data.bijgewerkt) + '.' : 'Geen verbinding. Probeer het later opnieuw.');
+    }
+  }
+
+  function tijdTekst(iso) {
+    const d = new Date(iso);
+    return mooiDatum(isoVan(d)).replace(/^Vandaag, .*/, 'vandaag') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function zetStatus(t) { $('status').textContent = t; }
+
+  /* ---------- schermen ---------- */
+  function toonScherm(id) {
+    ['schermLogin', 'schermMijn', 'schermTeam'].forEach((s) => { $(s).hidden = s !== id; });
+    const ingelogd = id !== 'schermLogin';
+    $('nav').hidden = !ingelogd;
+    $('knopUit').hidden = !ingelogd;
+    document.querySelectorAll('.onder button[data-scherm]').forEach((b) => b.classList.toggle('actief', b.dataset.scherm === id));
+    window.scrollTo(0, 0);
+  }
+
+  function toonLogin(fout) {
+    toonScherm('schermLogin');
+    zetStatus('');
+    $('loginFout').hidden = !fout;
+    $('loginFout').textContent = fout || '';
+    $('demoTip').hidden = !DEMO;
+  }
+
+  function render() {
+    if (!data) return;
+    renderMijn();
+    renderTeam();
+    zetStatus('Bijgewerkt: ' + tijdTekst(data.bijgewerkt) + (DEMO ? ' · testversie met voorbeeldnamen' : ''));
+    if ($('schermLogin').hidden === false) toonScherm('schermMijn');
+  }
+
+  function renderMijn() {
+    const v = vandaagIso();
+    $('groet').textContent = 'Hoi ' + data.naam + '!';
+    const mijn = data.dagen.filter((d) => d.mijn && d.mijn.length);
+    const komend = mijn.filter((d) => d.datum >= v && d.mijn.some((i) => soort(i.tekst) === 'werk'));
+    const eerst = komend[0];
+    $('volgende').innerHTML = eerst
+      ? '<h2>' + (eerst.datum === v ? 'Vandaag werk je' : 'Je volgende dienst') + '</h2>' +
+        '<div class="groot">' + eerst.mijn.filter((i) => soort(i.tekst) === 'werk').map((i) => esc(i.tekst)).join(' en ') + '</div>' +
+        '<div class="dag">' + esc(mooiDatum(eerst.datum)) + '</div>'
+      : '<h2>Je volgende dienst</h2><div class="dag">Er staat nog geen dienst voor je ingepland.</div>';
+
+    const toon = mijn.filter((d) => d.datum >= isoVan(new Date(Date.now() - 2 * 86400000)));
+    if (!toon.length) { $('mijnLijst').innerHTML = '<p class="leeg">Geen diensten gevonden.</p>'; return; }
+    let html = '';
+    let week = null;
+    toon.forEach((d) => {
+      const dt = datumVan(d.datum);
+      const w = weekNr(dt);
+      if (w !== week) {
+        week = w;
+        html += '<div class="week">Week ' + w + (w === weekNr(new Date()) ? ' · deze week' : '') + '</div>';
+      }
+      const cls = d.datum === v ? ' vandaag' : d.datum < v ? ' voorbij' : '';
+      html += '<div class="dienst' + cls + '">' +
+        '<div class="datumblok"><div class="wd">' + WD[dt.getDay()] + '</div><div class="nr">' + dt.getDate() + '</div></div>' +
+        '<div class="items">' + d.mijn.map(itemHtml).join('') + '</div></div>';
+    });
+    $('mijnLijst').innerHTML = html;
+  }
+
+  function renderTeam() {
+    const v = vandaagIso();
+    const dagen = data.dagen.filter((d) => d.datum >= v).slice(0, 28);
+    if (!gekozenDag || !dagen.some((d) => d.datum === gekozenDag)) gekozenDag = dagen.length ? dagen[0].datum : null;
+    $('dagStrip').innerHTML = dagen.map((d) => {
+      const dt = datumVan(d.datum);
+      const ik = d.mijn && d.mijn.some((i) => soort(i.tekst) === 'werk');
+      return '<button role="tab" data-dag="' + d.datum + '" class="' + (d.datum === gekozenDag ? 'actief ' : '') + (ik ? 'ikwerk' : '') + '">' +
+        '<span class="wd">' + WD[dt.getDay()] + '</span><span class="nr">' + dt.getDate() + '</span></button>';
+    }).join('');
+    const dag = dagen.find((d) => d.datum === gekozenDag);
+    if (!dag) { $('dagInfo').innerHTML = '<p class="leeg">Geen rooster gevonden.</p>'; $('dagTeam').innerHTML = ''; return; }
+
+    const info = Object.keys(dag.info || {});
+    $('dagInfo').innerHTML = '<h2>' + esc(mooiDatum(dag.datum)) + '</h2>' +
+      (info.length ? info.map((k) => '<div class="rij"><span class="naam">' + esc(k) + '</span><span class="wat">' + dag.info[k].map(esc).join('<br>') + '</span></div>').join('')
+        : '<p class="sub" style="margin:0">Geen openingstijden ingevuld.</p>');
+
+    const team = (dag.team || []).slice().sort((a, b) => {
+      const wa = a.items.some((i) => soort(i.tekst) === 'werk') ? 0 : 1;
+      const wb = b.items.some((i) => soort(i.tekst) === 'werk') ? 0 : 1;
+      return wa - wb || a.naam.localeCompare(b.naam);
+    });
+    $('dagTeam').innerHTML = '<h2>Wie werkt er</h2>' + (team.length
+      ? team.map((p) => '<div class="rij"><span class="naam' + (p.naam === data.naam ? ' ik' : '') + '">' + esc(p.naam) + '</span><span class="wat">' + p.items.map(itemHtml).join('') + '</span></div>').join('')
+      : '<p class="sub" style="margin:0">Niemand ingeroosterd.</p>');
+  }
+
+  /* ---------- demo (alleen voorbeeldnamen, geen echte gegevens) ---------- */
+  function demoData(naam, pin) {
+    const namen = ['Sanne', 'Tim', 'Lotte', 'Bram', 'Eva', 'Ruben'];
+    const gevonden = namen.find((n) => n.toLowerCase() === String(naam).trim().toLowerCase());
+    if (!gevonden || pin !== '1234') return { ok: false, fout: 'Naam of pincode klopt niet.' };
+    const diensten = ['08.30-12.00 uur', '12.00-20.00 uur', '17.00-20.00 uur', '11.30-17.00 uur', '08.00-17.00 uur'];
+    const dagen = [];
+    for (let i = -7; i <= 56; i++) {
+      const d = new Date(); d.setDate(d.getDate() + i);
+      const iso = isoVan(d);
+      const team = [];
+      namen.forEach((n, k) => {
+        const h = (d.getDate() * 7 + d.getMonth() * 3 + k * 5) % 9;
+        if (h < 4) team.push({ naam: n, items: [{ tekst: diensten[(h + k) % diensten.length], rol: '' }] });
+        else if (h === 4 && k === 3) team.push({ naam: n, items: [{ tekst: 'Verlof', rol: '' }] });
+      });
+      if (d.getDay() === 2 && i > 10) team.push({ naam: 'Lotte', items: [{ tekst: 'Ziek', rol: '' }] });
+      dagen.push({
+        datum: iso,
+        info: d.getDay() === 0 ? { Receptie: ['08.30-12.00 uur'] } : { Receptie: ['08.30-12.00 uur', '14.00-17.00 uur'], Brasserie: ['12.00-20.00 uur'] },
+        mijn: (team.find((t) => t.naam === gevonden) || { items: [] }).items,
+        team: team,
+      });
+    }
+    return { ok: true, naam: gevonden, bijgewerkt: new Date().toISOString(), dagen: dagen };
+  }
+
+  /* ---------- gebeurtenissen ---------- */
+  $('formLogin').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const knop = e.target.querySelector('button');
+    const naam = $('invNaam').value.trim();
+    const pin = $('invPin').value.trim();
+    knop.disabled = true; knop.textContent = 'Bezig…';
+    $('loginFout').hidden = true;
+    try {
+      const res = await haalOp(naam, pin);
+      if (!res.ok) { $('loginFout').textContent = res.fout; $('loginFout').hidden = false; return; }
+      schrijf(OPSLAG_LOGIN, { naam: res.naam, pin: pin });
+      schrijf(OPSLAG_DATA, res);
+      data = res;
+      $('invPin').value = '';
+      render();
+      toonScherm('schermMijn');
+    } catch (err) {
+      $('loginFout').textContent = 'Geen verbinding. Probeer het opnieuw.';
+      $('loginFout').hidden = false;
+    } finally {
+      knop.disabled = false; knop.textContent = 'Inloggen';
+    }
+  });
+
+  $('knopUit').addEventListener('click', () => {
+    wis(OPSLAG_LOGIN); wis(OPSLAG_DATA); data = null;
+    toonLogin();
+  });
+
+  document.querySelectorAll('.onder button[data-scherm]').forEach((b) => {
+    b.addEventListener('click', () => toonScherm(b.dataset.scherm));
+  });
+  $('knopVernieuw').addEventListener('click', () => vernieuw(false));
+
+  $('dagStrip').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-dag]');
+    if (!b) return;
+    gekozenDag = b.dataset.dag;
+    renderTeam();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && data) vernieuw(true);
+  });
+
+  /* ---------- start ---------- */
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  data = lees(OPSLAG_LOGIN) ? lees(OPSLAG_DATA) : null;
+  if (data) { render(); toonScherm('schermMijn'); vernieuw(true); }
+  else if (lees(OPSLAG_LOGIN)) { toonScherm('schermMijn'); vernieuw(false); }
+  else toonLogin();
+})();
