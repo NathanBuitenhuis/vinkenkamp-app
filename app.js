@@ -58,12 +58,14 @@
   }
 
   /* ---------- ophalen ---------- */
-  async function haalOp(naam, pin) {
-    if (DEMO) return demoData(naam, pin);
+  async function haalOp(verzoek) {
+    if (DEMO) return demoData(verzoek);
     const r = await fetch(CFG.endpoint, {
       method: 'POST',
-      body: JSON.stringify({ naam: naam, pin: pin }),
+      body: JSON.stringify(verzoek),
       redirect: 'follow',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
     });
     if (!r.ok) throw new Error('netwerk');
     return r.json();
@@ -71,15 +73,17 @@
 
   async function vernieuw(stil) {
     const login = lees(OPSLAG_LOGIN);
-    if (!login) return toonLogin();
+    if (!login || !login.sleutel) { wis(OPSLAG_LOGIN); wis(OPSLAG_DATA); return toonLogin(); }
     if (!stil) zetStatus('Rooster ophalen…');
     try {
-      const res = await haalOp(login.naam, login.pin);
+      const res = await haalOp({ sleutel: login.sleutel });
       if (!res.ok) {
         wis(OPSLAG_LOGIN); wis(OPSLAG_DATA);
         toonLogin(res.fout);
         return;
       }
+      if (res.sleutel) schrijf(OPSLAG_LOGIN, { naam: res.naam, sleutel: res.sleutel });
+      delete res.sleutel;
       data = res;
       schrijf(OPSLAG_DATA, res);
       render();
@@ -180,10 +184,12 @@
   }
 
   /* ---------- demo (alleen voorbeeldnamen, geen echte gegevens) ---------- */
-  function demoData(naam, pin) {
+  function demoData(verzoek) {
+    let naam = verzoek.naam, pin = verzoek.pin;
+    if (verzoek.sleutel) { naam = String(verzoek.sleutel).replace(/^demo\./, ''); pin = '123456'; }
     const namen = ['Sanne', 'Tim', 'Lotte', 'Bram', 'Eva', 'Ruben'];
     const gevonden = namen.find((n) => n.toLowerCase() === String(naam).trim().toLowerCase());
-    if (!gevonden || pin !== '1234') return { ok: false, fout: 'Naam of pincode klopt niet.' };
+    if (!gevonden || pin !== '123456') return { ok: false, fout: 'Naam of pincode klopt niet.' };
     const diensten = ['08.30-12.00 uur', '12.00-20.00 uur', '17.00-20.00 uur', '11.30-17.00 uur', '08.00-17.00 uur'];
     const dagen = [];
     for (let i = -7; i <= 56; i++) {
@@ -203,7 +209,7 @@
         team: team,
       });
     }
-    return { ok: true, naam: gevonden, bijgewerkt: new Date().toISOString(), dagen: dagen };
+    return { ok: true, naam: gevonden, sleutel: 'demo.' + gevonden, bijgewerkt: new Date().toISOString(), dagen: dagen };
   }
 
   /* ---------- gebeurtenissen ---------- */
@@ -215,9 +221,10 @@
     knop.disabled = true; knop.textContent = 'Bezig…';
     $('loginFout').hidden = true;
     try {
-      const res = await haalOp(naam, pin);
+      const res = await haalOp({ naam: naam, pin: pin });
       if (!res.ok) { $('loginFout').textContent = res.fout; $('loginFout').hidden = false; return; }
-      schrijf(OPSLAG_LOGIN, { naam: res.naam, pin: pin });
+      schrijf(OPSLAG_LOGIN, { naam: res.naam, sleutel: res.sleutel });
+      delete res.sleutel;
       schrijf(OPSLAG_DATA, res);
       data = res;
       $('invPin').value = '';

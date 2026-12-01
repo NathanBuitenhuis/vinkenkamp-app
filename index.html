@@ -6,6 +6,8 @@
   <title>Vinkenkamp Rooster</title>
   <meta name="theme-color" content="#226e3e">
   <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -34,12 +36,12 @@
           <input id="invNaam" name="naam" autocapitalize="words" autocomplete="username" required>
         </label>
         <label>Pincode
-          <input id="invPin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" required>
+          <input id="invPin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" minlength="6" placeholder="6 cijfers" autocomplete="current-password" required>
         </label>
         <p id="loginFout" class="fout" hidden></p>
         <button class="hoofdknop" type="submit">Inloggen</button>
       </form>
-      <p id="demoTip" class="sub klein" hidden>Testversie: log in met naam <b>Sanne</b> en pincode <b>1234</b>.</p>
+      <p id="demoTip" class="sub klein" hidden>Testversie: log in met naam <b>Sanne</b> en pincode <b>123456</b>.</p>
     </div>
   </main>
 
