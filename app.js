@@ -115,7 +115,37 @@
     $('loginFout').hidden = !fout;
     $('loginFout').textContent = fout || '';
     $('demoTip').hidden = !DEMO;
+    toonInstalleer();
   }
+
+  /* ---------- installeren op beginscherm ---------- */
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; toonInstalleer(); });
+  function isApp() {
+    return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  }
+  function toonInstalleer() {
+    let gesloten = false;
+    try { gesloten = sessionStorage.getItem('vk_install_dicht') === '1'; } catch (e) { /* niets */ }
+    if (isApp() || gesloten) { $('installeer').hidden = true; return; }
+    const android = /android/i.test(navigator.userAgent);
+    const stappen = android
+      ? ['Tik rechtsboven in Chrome op <b>⋮</b>.', 'Kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.', 'Open de app via het vink-icoon en log daar in.']
+      : ['Tik onderin Safari op <b>•••</b> (of meteen op het Deel-icoon <span class="deelicoon"></span>).', 'Tik op <b>Deel</b> en kies <b>Zet op beginscherm</b>.', 'Tik op <b>Voeg toe</b>.', 'Open de app via de vink op je beginscherm en log daar in.'];
+    $('installStappen').innerHTML = stappen.map((t) => '<li>' + t + '</li>').join('');
+    $('knopInstalleer').hidden = !installPrompt;
+    $('installeer').hidden = false;
+  }
+  $('knopInstalleer').addEventListener('click', async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice.catch(() => null);
+    installPrompt = null; toonInstalleer();
+  });
+  $('knopAlGedaan').addEventListener('click', () => {
+    try { sessionStorage.setItem('vk_install_dicht', '1'); } catch (e) { /* niets */ }
+    $('installeer').hidden = true;
+  });
 
   function render() {
     if (!data) return;
