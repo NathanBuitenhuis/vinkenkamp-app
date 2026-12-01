@@ -120,6 +120,7 @@
 
   /* ---------- installeren op beginscherm ---------- */
   let installPrompt = null;
+  let installKeuze = null;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; toonInstalleer(); });
   function isApp() {
     return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
@@ -128,14 +129,41 @@
     let gesloten = false;
     try { gesloten = sessionStorage.getItem('vk_install_dicht') === '1'; } catch (e) { /* niets */ }
     if (isApp() || gesloten) { $('installeer').hidden = true; return; }
-    const android = /android/i.test(navigator.userAgent);
-    const stappen = android
-      ? ['Tik rechtsboven in Chrome op <b>⋮</b>.', 'Kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.', 'Open de app via het vink-icoon en log daar in.']
-      : ['Tik onderin Safari op <b>•••</b> (of meteen op het Deel-icoon <span class="deelicoon"></span>).', 'Tik op <b>Deel</b> en kies <b>Zet op beginscherm</b>.', 'Tik op <b>Voeg toe</b>.', 'Open de app via de vink op je beginscherm en log daar in.'];
-    $('installStappen').innerHTML = stappen.map((t) => '<li>' + t + '</li>').join('');
+    const ua = navigator.userAgent;
+    if (!installKeuze) installKeuze = /android/i.test(ua) ? 'android' : /CriOS/i.test(ua) ? 'chrome' : 'safari';
+    const STAPPEN = {
+      safari: [
+        ['safari-1', 'Tik onderin Safari op <b>•••</b>. Zie je meteen het Deel-icoon? Tik daarop en ga naar stap 3.'],
+        ['safari-2', 'Tik op <b>Deel</b>.'],
+        ['safari-3', 'Kies <b>Zet op beginscherm</b>. Staat hij er niet? Scroll omlaag.'],
+        ['safari-4', 'Tik op <b>Voeg toe</b>.'],
+        ['thuis', 'Open de app via de vink op je beginscherm en log daar in.'],
+      ],
+      chrome: [
+        ['chrome-1', 'Tik rechtsboven in de adresbalk op het <b>Deel-icoon</b>.'],
+        ['chrome-2', 'Kies <b>Zet op beginscherm</b>. Staat hij er niet? Scroll omlaag.'],
+        ['chrome-3', 'Tik op <b>Voeg toe</b>.'],
+        ['thuis', 'Open de app via de vink op je beginscherm en log daar in.'],
+      ],
+      android: [
+        ['android-1', 'Tik rechtsboven in Chrome op <b>⋮</b>.'],
+        ['android-2', 'Kies <b>App installeren</b> (of <b>Toevoegen aan startscherm</b>).'],
+        ['android-3', 'Tik op <b>Installeren</b>.'],
+        ['thuis', 'Open de app via de vink en log daar in.'],
+      ],
+    };
+    document.querySelectorAll('#installTabs button').forEach((b) => b.classList.toggle('actief', b.dataset.keuze === installKeuze));
+    $('installStappen').innerHTML = STAPPEN[installKeuze].map((s) =>
+      '<li><span>' + s[1] + '</span><img src="icons/stappen/' + s[0] + '.png" alt="" loading="lazy"></li>').join('');
     $('knopInstalleer').hidden = !installPrompt;
     $('installeer').hidden = false;
   }
+  $('installTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-keuze]');
+    if (!b) return;
+    installKeuze = b.dataset.keuze;
+    toonInstalleer();
+  });
   $('knopInstalleer').addEventListener('click', async () => {
     if (!installPrompt) return;
     installPrompt.prompt();

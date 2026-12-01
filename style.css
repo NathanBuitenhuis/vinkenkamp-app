@@ -182,7 +182,11 @@ input:focus { outline: none; border-color: var(--oranje); background: #fff; }
 .installeer { border: 1.5px solid var(--oranje); background: var(--oranje-licht); box-shadow: none; margin-top: 6px; }
 .installeer h2 { color: var(--oranje); }
 .installeer ol { margin: 0 0 12px; padding-left: 22px; }
-.installeer li { margin: 0 0 8px; line-height: 1.4; }
+.installeer li { margin: 0 0 14px; line-height: 1.4; }
+.installeer li img { display: block; width: 100%; max-width: 300px; height: auto; border-radius: 12px; margin-top: 7px; box-shadow: 0 2px 8px rgba(19,22,27,.08); }
+.installtabs { display: flex; gap: 6px; background: #fff; border-radius: 12px; padding: 4px; margin: 4px 0 14px; }
+.installtabs button { flex: 1; border: 0; background: none; padding: 8px 4px; border-radius: 9px; font-weight: 700; font-size: 13px; color: var(--sub); cursor: pointer; }
+.installtabs button.actief { background: var(--oranje); color: #fff; }
 .installlinks { margin: 4px 0 0; font-size: 14px; color: var(--sub); text-align: center; }
 .installlinks a, .tekstlink { color: var(--blauw); font-weight: 600; }
 .tekstlink { background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; font-size: 14px; }
