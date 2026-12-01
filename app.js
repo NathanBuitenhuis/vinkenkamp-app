@@ -179,17 +179,17 @@
       return wa - wb || a.naam.localeCompare(b.naam);
     });
     $('dagTeam').innerHTML = '<h2>Wie werkt er</h2>' + (team.length
-      ? team.map((p) => '<div class="rij"><span class="naam' + (p.naam === data.naam ? ' ik' : '') + '">' + esc(p.naam) + '</span><span class="wat">' + p.items.map(itemHtml).join('') + '</span></div>').join('')
+      ? team.map((p) => '<div class="rij"><span class="naam' + (p.naam === data.naam ? ' ik' : '') + '"><span class="avatar">' + esc(p.naam.charAt(0).toUpperCase()) + '</span>' + esc(p.naam) + '</span><span class="wat">' + p.items.map(itemHtml).join('') + '</span></div>').join('')
       : '<p class="sub" style="margin:0">Niemand ingeroosterd.</p>');
   }
 
   /* ---------- demo (alleen voorbeeldnamen, geen echte gegevens) ---------- */
   function demoData(verzoek) {
     let naam = verzoek.naam, pin = verzoek.pin;
-    if (verzoek.sleutel) { naam = String(verzoek.sleutel).replace(/^demo\./, ''); pin = '123456'; }
+    if (verzoek.sleutel) { naam = String(verzoek.sleutel).replace(/^demo\./, ''); pin = '1234'; }
     const namen = ['Sanne', 'Tim', 'Lotte', 'Bram', 'Eva', 'Ruben'];
     const gevonden = namen.find((n) => n.toLowerCase() === String(naam).trim().toLowerCase());
-    if (!gevonden || pin !== '123456') return { ok: false, fout: 'Naam of pincode klopt niet.' };
+    if (!gevonden || pin !== '1234') return { ok: false, fout: 'Naam of pincode klopt niet.' };
     const diensten = ['08.30-12.00 uur', '12.00-20.00 uur', '17.00-20.00 uur', '11.30-17.00 uur', '08.00-17.00 uur'];
     const dagen = [];
     for (let i = -7; i <= 56; i++) {

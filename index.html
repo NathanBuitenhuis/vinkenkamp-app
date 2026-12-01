@@ -4,24 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vinkenkamp Rooster</title>
-  <meta name="theme-color" content="#226e3e">
+  <meta name="theme-color" content="#ffffff">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon-192.png">
+  <link rel="icon" href="icons/vink.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/Sansita-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Rooster">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
-    <div class="titel">
-      <img src="icons/icon-192.png" alt="" width="28" height="28">
-      <span>Rooster</span>
+    <div class="merk">
+      <img src="icons/vink.svg" alt="">
+      <div><span class="naam">Vinkenkamp</span><span class="wat">Rooster</span></div>
     </div>
     <button id="knopUit" class="tekstknop" hidden>Uitloggen</button>
   </header>
@@ -29,19 +30,21 @@
   <!-- Inloggen -->
   <main id="schermLogin" class="scherm" hidden>
     <div class="kaart login">
-      <h1>Welkom</h1>
-      <p class="sub">Log in met je naam en de pincode die je van de planner hebt gekregen.</p>
+      <img class="vogel" src="icons/vink.svg" alt="">
+      <h1>Welkom terug</h1>
+      <p class="sub">Log in met je naam en de pincode van de planner.</p>
       <form id="formLogin" autocomplete="off">
         <label>Naam
           <input id="invNaam" name="naam" autocapitalize="words" autocomplete="username" required>
         </label>
         <label>Pincode
-          <input id="invPin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" minlength="6" placeholder="6 cijfers" autocomplete="current-password" required>
+          <input id="invPin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" minlength="4" placeholder="4 cijfers" autocomplete="current-password" required>
         </label>
         <p id="loginFout" class="fout" hidden></p>
         <button class="hoofdknop" type="submit">Inloggen</button>
       </form>
-      <p id="demoTip" class="sub klein" hidden>Testversie: log in met naam <b>Sanne</b> en pincode <b>123456</b>.</p>
+      <p class="slot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg>Alleen voor medewerkers van De Vinkenkamp</p>
+      <p id="demoTip" class="sub klein" hidden>Testversie: log in met naam <b>Sanne</b> en pincode <b>1234</b>.</p>
     </div>
   </main>
 
@@ -55,7 +58,7 @@
   <!-- Team per dag -->
   <main id="schermTeam" class="scherm" hidden>
     <div id="dagStrip" class="dagstrip" role="tablist"></div>
-    <section id="dagInfo" class="kaart"></section>
+    <section id="dagInfo" class="kaart info"></section>
     <section id="dagTeam" class="kaart"></section>
   </main>
 
