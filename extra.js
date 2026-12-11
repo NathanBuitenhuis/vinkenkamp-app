@@ -10,6 +10,7 @@
 
   let f2 = null;            // laatste gegevens van de server
   let kalMaand = eersteVanMaand(new Date());
+  let kalGezet = false;
   let urenMaand = eersteVanMaand(new Date());
   let beheerMaand = eersteVanMaand(new Date());
   let beheerDag = null;
@@ -193,19 +194,26 @@
     for (let n = 1; n <= dagenInMaand; n++) html += celFn(VK.isoVan(new Date(maand.getFullYear(), maand.getMonth(), n)), n);
     return html;
   }
+  function dagDicht(iso) {
+    return iso < VK.vandaagIso() || (!!f2.roosterTot && iso <= f2.roosterTot);
+  }
   function tekenKalender() {
     $('kalMaand').textContent = maandTekst(kalMaand);
     const v = VK.vandaagIso();
+    const vast = f2.roosterTot || '';
+    $('kalVast').hidden = !vast;
+    if (vast) $('kalVast').textContent = '🔒 Tot en met ' + VK.mooiDatum(vast).toLowerCase() + ' staat het rooster al vast. Beschikbaarheid geef je op vanaf de dag erna.';
     $('kalender').innerHTML = kalenderHtml(kalMaand, (iso, n) => {
       const s = statusVan(iso);
       const dag = dagVan(iso);
       const dienst = werkItems(dag && dag.mijn).length;
       const vl = verlofOp(iso);
-      const cls = ['dag', s === 'g' ? 'groen' : s === 'r' ? 'rood' : '', iso < v ? 'voorbij' : '', iso === v ? 'vandaag' : '', vl ? 'verlof' : ''].join(' ');
-      return '<button class="' + cls + '" data-kal="' + iso + '"' + (iso < v ? ' disabled' : '') + '>' + n +
+      const dicht = dagDicht(iso);
+      const cls = ['dag', !dicht && s === 'g' ? 'groen' : !dicht && s === 'r' ? 'rood' : '', iso < v ? 'voorbij' : dicht ? 'vast' : '', iso === v ? 'vandaag' : '', vl ? 'verlof' : ''].join(' ');
+      return '<button class="' + cls + '" data-kal="' + iso + '"' + (dicht ? ' disabled title="Rooster staat al vast"' : '') + '>' + n +
         (dienst ? '<i class="dienststip"></i>' : '') + '</button>';
     });
-    const telG = Object.keys(f2.beschikbaar || {}).filter((k) => k.startsWith(VK.isoVan(kalMaand).slice(0, 7)) && statusVan(k) === 'g').length;
+    const telG = Object.keys(f2.beschikbaar || {}).filter((k) => k.startsWith(VK.isoVan(kalMaand).slice(0, 7)) && !dagDicht(k) && statusVan(k) === 'g').length;
     if (!bewaarTimer && !$('kalOpslag').dataset.bezig) $('kalOpslag').textContent = telG ? telG + ' dagen beschikbaar deze maand' : '';
   }
   function zetDag(iso, s) {
@@ -252,7 +260,7 @@
     for (let i = 1; i <= n; i++) {
       const d = new Date(kalMaand.getFullYear(), kalMaand.getMonth(), i);
       const iso = VK.isoVan(d);
-      if (iso < v) continue;
+      if (dagDicht(iso)) continue;
       if (b.dataset.snel === 'g') teBewaren[iso] = 'g';
       if (b.dataset.snel === 'leeg') teBewaren[iso] = '';
       if (b.dataset.snel === 'weekend' && (d.getDay() === 0 || d.getDay() === 6)) teBewaren[iso] = 'g';
@@ -615,7 +623,10 @@
   VK.opScherm = function (id) {
     if (!f2) return;
     if (id === 'schermBeheer') { tekenBeheer(); }
-    if (id === 'schermBeschikbaar') tekenKalender();
+    if (id === 'schermBeschikbaar') {
+      if (!kalGezet && f2.roosterTot) { kalGezet = true; kalMaand = eersteVanMaand(VK.datumVan(plusDagen(f2.roosterTot, 1))); }
+      tekenKalender();
+    }
     if (id === 'schermUren') tekenUren();
     if (id === 'schermVerzoeken' && (f2.meldingen || []).some((x) => !x.gezien)) {
       setTimeout(() => vraag('f2_gezien'), 1500);
@@ -669,7 +680,7 @@
         db.uren[naam][v.datum] = { begin: v.begin, eind: v.eind, pauze: v.pauze, notitie: v.notitie, uren: Math.round(u * 100) / 100, gepland: v.gepland, geplandTekst: v.geplandTekst };
       }
     } else if (a === 'f2_beschikbaar') {
-      Object.keys(v.wijzigingen || {}).forEach((k) => { if (v.wijzigingen[k]) db.beschikbaar[naam][k] = v.wijzigingen[k]; else delete db.beschikbaar[naam][k]; });
+      Object.keys(v.wijzigingen || {}).filter((k) => k > roosterTot).forEach((k) => { if (v.wijzigingen[k]) db.beschikbaar[naam][k] = v.wijzigingen[k]; else delete db.beschikbaar[naam][k]; });
     } else if (a === 'f2_gezien') {
       db.meldingen.forEach((m) => { if (m.aan === naam) m.gezien = true; });
     } else if (a === 'f2_ruil_verwerkt') {

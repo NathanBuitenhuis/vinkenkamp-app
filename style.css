@@ -25,6 +25,8 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; }
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+body { touch-action: pan-x pan-y; }
 body {
   font: 16px/1.45 'Radio Canada', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);
@@ -252,6 +254,8 @@ input:focus { outline: none; border-color: var(--oranje); background: #fff; }
 .kalender .dag.rood { background: #d9453b; border-color: #d9453b; color: #fff; }
 .kalender .dag.vandaag { box-shadow: 0 0 0 2px var(--oranje); }
 .kalender .dag.voorbij { opacity: .35; cursor: default; }
+.kalender .dag.vast { opacity: .55; cursor: not-allowed; background-color: #eceae6; border-style: dashed; }
+.kalvast { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #fff4ec; color: #8a3b0c; font-size: 13px; line-height: 1.35; }
 .kalender .dag.verlof { background-image: repeating-linear-gradient(45deg, rgba(8,81,158,.18) 0 4px, transparent 4px 8px); }
 .dienststip { position: absolute; bottom: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--blauw); }
 .dag.groen .dienststip, .dag.rood .dienststip { background: #fff; }
@@ -334,7 +338,24 @@ main.scherm:not([hidden]) > :nth-child(5) { animation-delay: .16s; }
 .onder button.actief svg { animation: tik .35s cubic-bezier(.34, 1.56, .64, 1); }
 @keyframes tik { 0% { transform: scale(.8); } 100% { transform: scale(1); } }
 
+/* Opstartanimatie */
+.splash { position: fixed; inset: 0; z-index: 100; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  animation: splashweg .5s ease 1.75s forwards; }
+.splash.klaar { display: none; }
+.splashring { position: absolute; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, var(--oranje-licht) 0%, rgba(251,238,229,0) 70%);
+  animation: ring 1.4s ease-out .35s both; }
+.splashvogel { position: relative; height: 120px; width: auto; animation: vliegin .9s cubic-bezier(.22, 1.4, .36, 1) both, kopknik .5s ease-in-out .95s 2; transform-origin: 50% 85%; }
+.splashtekst { position: relative; text-align: center; animation: tekstop .5s ease .7s both; }
+.splashtekst .naam { display: block; font-family: 'Sansita', sans-serif; font-weight: 800; font-size: 34px; line-height: 1; }
+.splashtekst .wat { display: block; font-size: 13px; font-weight: 700; color: var(--oranje); text-transform: uppercase; letter-spacing: .3em; margin-top: 6px; }
+@keyframes vliegin { 0% { opacity: 0; transform: translate(-60vw, -30vh) rotate(-25deg) scale(.5); } 70% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes kopknik { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-9deg); } }
+@keyframes ring { 0% { transform: scale(.2); opacity: 0; } 40% { opacity: 1; } 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes tekstop { from { opacity: 0; transform: translateY(12px); letter-spacing: .1em; } to { opacity: 1; transform: none; } }
+@keyframes splashweg { to { opacity: 0; transform: scale(1.08); visibility: hidden; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .splash { display: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 .vastform { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 4px; }

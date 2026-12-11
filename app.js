@@ -417,6 +417,28 @@
     toonScherm: toonScherm, toonLogin: toonLogin, zetStatus: zetStatus, vernieuw: vernieuw,
   };
 
+  /* ---------- opstartanimatie: één keer per keer openen ---------- */
+  (function () {
+    const sp = $('splash');
+    if (!sp) return;
+    let gezien = false;
+    try { gezien = sessionStorage.getItem('vk_splash') === '1'; sessionStorage.setItem('vk_splash', '1'); } catch (e) { /* niets */ }
+    if (gezien) { sp.classList.add('klaar'); return; }
+    sp.addEventListener('animationend', (e) => { if (e.animationName === 'splashweg') sp.classList.add('klaar'); });
+    sp.addEventListener('click', () => sp.classList.add('klaar'));
+    setTimeout(() => sp.classList.add('klaar'), 3000);
+  })();
+
+  /* ---------- inzoomen met twee vingers uit ---------- */
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  let laatsteTik = 0;
+  document.addEventListener('touchend', (e) => {
+    const nu = Date.now();
+    if (nu - laatsteTik < 300 && !e.target.closest('input, textarea, select')) e.preventDefault();
+    laatsteTik = nu;
+  }, { passive: false });
+
   /* ---------- start (na extra.js) ---------- */
   document.addEventListener('DOMContentLoaded', () => {
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {

@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Vinkenkamp Rooster</title>
   <meta name="theme-color" content="#ffffff">
   <meta name="robots" content="noindex, nofollow">
@@ -19,6 +19,12 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Opstartanimatie -->
+  <div id="splash" class="splash" aria-hidden="true">
+    <div class="splashring"></div>
+    <img class="splashvogel" src="icons/vink.svg" alt="">
+    <div class="splashtekst"><span class="naam">Vinkenkamp</span><span class="wat">Rooster</span></div>
+  </div>
   <header class="top">
     <div class="merk">
       <img src="icons/vink.svg" alt="">
@@ -107,6 +113,7 @@
         <button class="pijl" data-maand="1" aria-label="Volgende maand">›</button>
       </div>
       <div class="legenda"><span><i class="bol groen"></i>Beschikbaar</span><span><i class="bol rood"></i>Niet beschikbaar</span><span><i class="bol bdienst"></i>Jouw dienst</span></div>
+      <p id="kalVast" class="kalvast" hidden></p>
       <div id="kalender" class="kalender"></div>
       <p id="kalOpslag" class="kalopslag"></p>
     </section>
