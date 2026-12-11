@@ -1,5 +1,5 @@
 /* Bewaart alleen de app zelf (geen roostergegevens) zodat hij snel opent. */
-const VERSIE = 'vk-rooster-v10';
+const VERSIE = 'vk-rooster-v11';
 const BESTANDEN = ['./', 'index.html', 'style.css', 'app.js', 'extra.js', 'config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/vink.svg', 'fonts/RadioCanada.woff2', 'fonts/Sansita-800.woff2', 'fonts/Sansita-700.woff2', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

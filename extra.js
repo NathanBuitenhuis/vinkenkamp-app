@@ -195,7 +195,9 @@
     return html;
   }
   function dagDicht(iso) {
-    return iso < VK.vandaagIso() || (!!f2.roosterTot && iso <= f2.roosterTot);
+    if (iso < VK.vandaagIso() || (!!f2.roosterTot && iso <= f2.roosterTot)) return true;
+    const dag = dagVan(iso);
+    return werkItems(dag && dag.mijn).length > 0; // je bent die dag al ingeroosterd
   }
   function tekenKalender() {
     $('kalMaand').textContent = maandTekst(kalMaand);
@@ -210,7 +212,7 @@
       const vl = verlofOp(iso);
       const dicht = dagDicht(iso);
       const cls = ['dag', !dicht && s === 'g' ? 'groen' : !dicht && s === 'r' ? 'rood' : '', iso < v ? 'voorbij' : dicht ? 'vast' : '', iso === v ? 'vandaag' : '', vl ? 'verlof' : ''].join(' ');
-      return '<button class="' + cls + '" data-kal="' + iso + '"' + (dicht ? ' disabled title="Rooster staat al vast"' : '') + '>' + n +
+      return '<button class="' + cls + '" data-kal="' + iso + '"' + (dicht ? ' disabled title="' + (dienst ? 'Je bent al ingeroosterd' : 'Rooster staat al vast') + '"' : '') + '>' + n +
         (dienst ? '<i class="dienststip"></i>' : '') + '</button>';
     });
     const telG = Object.keys(f2.beschikbaar || {}).filter((k) => k.startsWith(VK.isoVan(kalMaand).slice(0, 7)) && !dagDicht(k) && statusVan(k) === 'g').length;
