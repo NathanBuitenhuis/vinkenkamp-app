@@ -44,27 +44,27 @@
   function werkItems(items) { return (items || []).filter((i) => VK.soort(i.tekst) === 'werk'); }
 
   /* ---------- server ---------- */
-  async function vraag(actie, extra) {
+  async function vraag(actie, extra, stil) {
     const login = VK.lees(VK.OPSLAG_LOGIN);
     if (!login || !login.sleutel) return null;
     try {
       const res = await VK.haalOp(Object.assign({ sleutel: login.sleutel, actie: actie }, extra || {}));
       if (!res.ok) {
         if (res.opnieuw) { VK.wis(VK.OPSLAG_LOGIN); VK.wis(VK.OPSLAG_DATA); VK.toonLogin(res.fout); return null; }
-        toast(res.fout || 'Dat lukte niet.', 'fout');
+        if (!stil) toast(res.fout || 'Dat lukte niet.', 'fout');
         return null;
       }
       if (res.sleutel) VK.schrijf(VK.OPSLAG_LOGIN, { naam: login.naam, sleutel: res.sleutel });
       if (res.f2) { f2 = res.f2; VK.schrijf('vk_f2', f2); tekenAlles(); }
       return res;
     } catch (e) {
-      toast('Geen verbinding. Probeer het opnieuw.', 'fout');
+      if (!stil) toast('Geen verbinding. Probeer het opnieuw.', 'fout');
       return null;
     }
   }
   async function laad() {
     const oud = f2;
-    const res = await vraag('f2_lijst');
+    const res = await vraag('f2_lijst', null, true);
     if (res && res.f2) meldNieuw(oud);
   }
 
