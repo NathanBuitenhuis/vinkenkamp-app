@@ -24,7 +24,15 @@
       <img src="icons/vink.svg" alt="">
       <div><span class="naam">Vinkenkamp</span><span class="wat">Rooster</span></div>
     </div>
-    <button id="knopUit" class="tekstknop" hidden>Uitloggen</button>
+    <div class="topknoppen">
+      <button id="knopBeheer" class="ikoonknop" hidden aria-label="Beheer" title="Beheer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5l-9-4Zm0 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 14c-2.3-.8-4.3-2.6-5.4-4.8 1.2-1.4 3.2-2.2 5.4-2.2s4.2.8 5.4 2.2C16.3 18.4 14.3 20.2 12 21Z"/></svg>
+      </button>
+      <button id="knopVernieuw" class="ikoonknop" hidden aria-label="Vernieuwen" title="Vernieuwen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 0 1 7.4 5H17v2h6V5h-2v2.3A10 10 0 1 0 22 12h-2a8 8 0 1 1-8-8Z"/></svg>
+      </button>
+      <button id="knopUit" class="tekstknop" hidden>Uitloggen</button>
+    </div>
   </header>
 
   <!-- Inloggen -->
@@ -71,6 +79,67 @@
     <section id="dagTeam" class="kaart"></section>
   </main>
 
+  <!-- Verzoeken: vervanging en verlof -->
+  <main id="schermVerzoeken" class="scherm" hidden>
+    <p class="groet">Verzoeken</p>
+    <p id="f2Fout" class="fout" hidden></p>
+    <section id="ruilIn"></section>
+    <section class="kaart">
+      <h2>Verlof</h2>
+      <p class="sub" id="verlofUitleg">Vraag verlof aan voordat het nieuwe rooster gemaakt wordt.</p>
+      <button id="knopVerlof" class="hoofdknop">Verlof aanvragen</button>
+      <div id="verlofLijst"></div>
+    </section>
+    <section class="kaart" id="ruilUitKaart" hidden>
+      <h2>Jouw vervangingsverzoeken</h2>
+      <div id="ruilUit"></div>
+    </section>
+    <p class="tip">Vervanging nodig? Tik in <b>Mijn rooster</b> bij een dienst op <b>Vervanging vragen</b>.</p>
+  </main>
+
+  <!-- Beschikbaarheid per maand -->
+  <main id="schermBeschikbaar" class="scherm" hidden>
+    <p class="groet">Beschikbaarheid</p>
+    <section class="kaart kalenderkaart">
+      <div class="maandkop">
+        <button class="pijl" data-maand="-1" aria-label="Vorige maand">‹</button>
+        <span id="kalMaand" class="maandnaam"></span>
+        <button class="pijl" data-maand="1" aria-label="Volgende maand">›</button>
+      </div>
+      <div class="legenda"><span><i class="bol groen"></i>Beschikbaar</span><span><i class="bol rood"></i>Niet beschikbaar</span><span><i class="bol bdienst"></i>Jouw dienst</span></div>
+      <div id="kalender" class="kalender"></div>
+      <p id="kalOpslag" class="kalopslag"></p>
+    </section>
+    <section class="kaart">
+      <h2>Snel invullen</h2>
+      <div class="snelknoppen">
+        <button class="kleinknop" data-snel="g">Hele maand groen</button>
+        <button class="kleinknop" data-snel="weekend">Weekenden groen</button>
+        <button class="kleinknop rood" data-snel="leeg">Maand leegmaken</button>
+      </div>
+      <p class="sub klein">Tik op een dag: groen, nog een keer rood, nog een keer leeg. Het wordt vanzelf bewaard.</p>
+    </section>
+  </main>
+
+  <!-- Gewerkte uren -->
+  <main id="schermUren" class="scherm" hidden>
+    <p class="groet">Mijn uren</p>
+    <section class="kaart urentotaal">
+      <div class="maandkop">
+        <button class="pijl" data-umaand="-1" aria-label="Vorige maand">‹</button>
+        <span id="urenMaand" class="maandnaam"></span>
+        <button class="pijl" data-umaand="1" aria-label="Volgende maand">›</button>
+      </div>
+      <div class="tellers">
+        <div><span class="getal" id="tGepland">0</span><span class="wat">gepland</span></div>
+        <div><span class="getal" id="tGewerkt">0</span><span class="wat">gewerkt</span></div>
+        <div class="over"><span class="getal" id="tOver">0</span><span class="wat">overuren</span></div>
+      </div>
+    </section>
+    <div id="urenLijst"></div>
+    <button id="knopExtraUren" class="kleinknop breed">+ Uren voor een andere dag</button>
+  </main>
+
   <!-- Beheer (alleen beheerders) -->
   <main id="schermBeheer" class="scherm" hidden>
     <p class="groet">Beheer</p>
@@ -81,6 +150,9 @@
       <p class="sub">Het rooster pas je aan in de Google Sheet. De app neemt wijzigingen binnen 5 minuten over.</p>
       <a id="knopSheet" class="hoofdknop knoplink" href="#" target="_blank" rel="noopener noreferrer">Rooster openen</a>
     </section>
+    <section id="beheerVerlof" class="kaart"></section>
+    <section id="beheerBeschikbaar" class="kaart kalenderkaart"></section>
+    <section id="beheerRuil" class="kaart"></section>
     <section id="beheerLijst" class="kaart"></section>
     <section class="kaart">
       <h2>Nieuwe collega</h2>
@@ -101,23 +173,38 @@
   <nav class="onder" id="nav" hidden>
     <button data-scherm="schermMijn" class="actief">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5Z"/></svg>
-      Mijn rooster
+      Rooster
     </button>
     <button data-scherm="schermTeam">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Z"/></svg>
-      Wie werkt er
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.7 0-6 1.3-6 4v2h12v-2c0-2.7-3.3-4-6-4Zm8 0c-.3 0-.7 0-1.1.1A4.7 4.7 0 0 1 16 17v2h6v-2c0-2.7-3.3-4-6-4Z"/></svg>
+      Wie werkt
     </button>
-    <button data-scherm="schermBeheer" id="navBeheer" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5l-9-4Zm0 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 14c-2.3-.8-4.3-2.6-5.4-4.8 1.2-1.4 3.2-2.2 5.4-2.2s4.2.8 5.4 2.2C16.3 18.4 14.3 20.2 12 21Z"/></svg>
-      Beheer
+    <button data-scherm="schermVerzoeken">
+      <span class="badgehouder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v2l4-3-4-3v2H5v6h2V7Zm10 10H7v-2l-4 3 4 3v-2h12v-6h-2v4Z"/></svg><span id="badge" class="badge" hidden></span></span>
+      Verzoeken
     </button>
-    <button id="knopVernieuw">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 0 1 7.4 5H17v2h6V5h-2v2.3A10 10 0 1 0 22 12h-2a8 8 0 1 1-8-8Z"/></svg>
-      Vernieuwen
+    <button data-scherm="schermBeschikbaar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Zm2 2v3h3v-3H7Zm5 0v3h3v-3h-3Z"/></svg>
+      Beschikbaar
+    </button>
+    <button data-scherm="schermUren">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm-1 3v6l5 3 1-1.7-4-2.3V7h-2Z"/></svg>
+      Uren
     </button>
   </nav>
 
+  <!-- Venster onderin (vervanging, verlof, uren) -->
+  <div id="laag" class="laag" hidden>
+    <div class="vel" role="dialog" aria-modal="true">
+      <div class="greep"></div>
+      <div id="velInhoud"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+
   <script src="config.js"></script>
   <script src="app.js"></script>
+  <script src="extra.js"></script>
 </body>
 </html>

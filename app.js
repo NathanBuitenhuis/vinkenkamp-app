@@ -100,13 +100,17 @@
 
   /* ---------- schermen ---------- */
   function toonScherm(id) {
-    ['schermLogin', 'schermMijn', 'schermTeam', 'schermBeheer'].forEach((s) => { $(s).hidden = s !== id; });
+    document.querySelectorAll('main.scherm').forEach((m) => { m.hidden = m.id !== id; });
     const ingelogd = id !== 'schermLogin';
     $('nav').hidden = !ingelogd;
     $('knopUit').hidden = !ingelogd;
+    $('knopVernieuw').hidden = !ingelogd;
+    $('knopBeheer').hidden = !ingelogd || !(data && data.beheerder);
+    $('knopBeheer').classList.toggle('actief', id === 'schermBeheer');
     document.querySelectorAll('.onder button[data-scherm]').forEach((b) => b.classList.toggle('actief', b.dataset.scherm === id));
     window.scrollTo(0, 0);
     if (id === 'schermBeheer') beheerActie('overzicht');
+    if (VK.opScherm) VK.opScherm(id);
   }
 
   function toonLogin(fout) {
@@ -179,9 +183,10 @@
     if (!data) return;
     renderMijn();
     renderTeam();
-    $('navBeheer').hidden = !data.beheerder;
+    $('knopBeheer').hidden = !data.beheerder;
     zetStatus('Bijgewerkt: ' + tijdTekst(data.bijgewerkt) + (DEMO ? ' · testversie met voorbeeldnamen' : ''));
     if ($('schermLogin').hidden === false) toonScherm('schermMijn');
+    if (VK.naRender) VK.naRender();
   }
 
   function renderMijn() {
@@ -208,9 +213,9 @@
         html += '<div class="week">Week ' + w + (w === weekNr(new Date()) ? ' · deze week' : '') + '</div>';
       }
       const cls = d.datum === v ? ' vandaag' : d.datum < v ? ' voorbij' : '';
-      html += '<div class="dienst' + cls + '">' +
+      html += '<div class="dienst' + cls + '" data-datum="' + d.datum + '">' +
         '<div class="datumblok"><div class="wd">' + WD[dt.getDay()] + '</div><div class="nr">' + dt.getDate() + '</div></div>' +
-        '<div class="items">' + d.mijn.map(itemHtml).join('') + '</div></div>';
+        '<div class="items">' + d.mijn.map(itemHtml).join('') + '<div class="acties"></div></div></div>';
     });
     $('mijnLijst').innerHTML = html;
   }
@@ -298,6 +303,7 @@
   function demoData(verzoek) {
     let naam = verzoek.naam, pin = verzoek.pin;
     if (verzoek.sleutel) { naam = String(verzoek.sleutel).replace(/^demo\./, ''); pin = '1234'; }
+    if (verzoek.actie && String(verzoek.actie).indexOf('f2_') === 0) return VK.demoF2(verzoek, naam);
     if (verzoek.actie) return demoBeheer(verzoek);
     const namen = ['Sanne', 'Tim', 'Lotte', 'Bram', 'Eva', 'Ruben'];
     const gevonden = namen.find((n) => n.toLowerCase() === String(naam).trim().toLowerCase());
@@ -382,8 +388,10 @@
 
   $('knopUit').addEventListener('click', () => {
     wis(OPSLAG_LOGIN); wis(OPSLAG_DATA); data = null;
+    if (VK.uitgelogd) VK.uitgelogd();
     toonLogin();
   });
+  $('knopBeheer').addEventListener('click', () => toonScherm('schermBeheer'));
 
   document.querySelectorAll('.onder button[data-scherm]').forEach((b) => {
     b.addEventListener('click', () => toonScherm(b.dataset.scherm));
@@ -401,12 +409,22 @@
     if (document.visibilityState === 'visible' && data) vernieuw(true);
   });
 
-  /* ---------- start ---------- */
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
-  data = lees(OPSLAG_LOGIN) ? lees(OPSLAG_DATA) : null;
-  if (data) { render(); toonScherm('schermMijn'); vernieuw(true); }
-  else if (lees(OPSLAG_LOGIN)) { toonScherm('schermMijn'); vernieuw(false); }
-  else toonLogin();
+  /* ---------- gedeeld met extra.js (verlof, vervanging, uren, beschikbaarheid) ---------- */
+  const VK = window.VK = {
+    haalOp: haalOp, lees: lees, schrijf: schrijf, wis: wis, OPSLAG_LOGIN: OPSLAG_LOGIN, OPSLAG_DATA: OPSLAG_DATA,
+    data: () => data, DEMO: DEMO, esc: esc, isoVan: isoVan, datumVan: datumVan, vandaagIso: vandaagIso,
+    mooiDatum: mooiDatum, soort: soort, weekNr: weekNr, WD: WD, WD_LANG: WD_LANG, MND: MND,
+    toonScherm: toonScherm, toonLogin: toonLogin, zetStatus: zetStatus, vernieuw: vernieuw,
+  };
+
+  /* ---------- start (na extra.js) ---------- */
+  document.addEventListener('DOMContentLoaded', () => {
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+    data = lees(OPSLAG_LOGIN) ? lees(OPSLAG_DATA) : null;
+    if (data) { render(); toonScherm('schermMijn'); vernieuw(true); }
+    else if (lees(OPSLAG_LOGIN)) { toonScherm('schermMijn'); vernieuw(false); }
+    else toonLogin();
+  });
 })();
