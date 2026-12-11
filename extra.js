@@ -110,9 +110,12 @@
       let html = '';
       if (werk.length && iso >= v) {
         const open = (f2.ruilUit || []).find((r) => r.datum === iso && r.status === 'open');
-        html += open
-          ? '<span class="label wacht">Vervanging gevraagd</span>'
-          : '<button class="minikop" data-ruil="' + iso + '">Vervanging vragen</button>';
+        const over = (f2.ruilUit || []).find((r) => r.datum === iso && r.status === 'ok' && !r.verwerkt);
+        html += over
+          ? '<span class="label ok">Overgenomen door ' + esc(over.door) + '</span><span class="label wacht">planner past rooster aan</span>'
+          : open
+            ? '<span class="label wacht">Vervanging gevraagd</span>'
+            : '<button class="minikop" data-ruil="' + iso + '">Vervanging vragen</button>';
       }
       if (werk.length && iso <= v) {
         const u = (f2.uren || {})[iso];
@@ -398,7 +401,7 @@
       '<div class="alleknop"><button class="tekstlink" id="rAlle">Iedereen die kan selecteren</button></div>' +
       '<label>Bericht (mag leeg)<input id="rBericht" maxlength="140" placeholder="bijv. ik heb een verjaardag"></label>' +
       '<button class="hoofdknop" id="rStuur" disabled>Kies collega\'s</button>' +
-      '<p class="sub klein">Wie als eerste accepteert, krijgt de dienst. Het rooster wordt dan meteen aangepast.</p>');
+      '<p class="sub klein">Wie als eerste accepteert, krijgt de dienst. ' + (f2.autowissel ? 'Het rooster wordt dan meteen aangepast.' : 'De planner zet de wissel daarna in het rooster.') + '</p>');
     const tel = () => {
       const n = document.querySelectorAll('.kieslijst input:checked').length;
       $('rStuur').disabled = !n;
@@ -429,7 +432,7 @@
     kaart.querySelectorAll('button').forEach((x) => { x.disabled = true; });
     const res = await vraag('f2_ruil_antwoord', { id: b.dataset.id, antwoord: ja ? 'ja' : 'nee' });
     if (!res) { kaart.querySelectorAll('button').forEach((x) => { x.disabled = false; }); return; }
-    if (ja) { confetti(); toast(res.melding || 'Top! De dienst staat nu in jouw rooster.', 'ok'); VK.vernieuw(true); }
+    if (ja) { confetti(); toast(res.melding || 'Top! Je neemt de dienst over.', 'ok'); VK.vernieuw(true); }
     else toast('Afgewezen. Bedankt voor je antwoord.');
   });
   $('ruilUit').addEventListener('click', async (e) => {
@@ -508,12 +511,17 @@
     $('beheerBeschikbaar').innerHTML = html;
 
     const rl = (bh.ruil || []).slice(0, 10);
-    $('beheerRuil').innerHTML = '<h2>Vervangingen</h2>' + (rl.length ? rl.map((r) =>
-      '<div class="rij"><span>' + esc(kortDatum(r.datum)) + ' · <b>' + esc(r.van) + '</b>' + (r.status === 'ok' ? ' → <b>' + esc(r.door) + '</b>' : '') +
-      '<br><span class="sub">' + esc(r.dienst) + '</span></span><span class="label ' + (r.status === 'ok' ? 'ok' : r.status === 'open' ? 'wacht' : 'vrij') + '">' +
-      ({ ok: 'Gewisseld', open: 'Open', nee: 'Niemand', weg: 'Ingetrokken' }[r.status] || r.status) + '</span></div>').join('')
-      : '<p class="sub" style="margin:0">Nog geen vervangingen.</p>') +
-      '<p class="sub klein">Een geaccepteerde vervanging wordt meteen in de Sheet gezet. Alles staat ook in de tabbladen die met "App" beginnen.</p>';
+    const teDoen = rl.filter((r) => r.status === 'ok' && !r.verwerkt).length;
+    $('beheerRuil').innerHTML = '<h2>Vervangingen' + (teDoen ? ' <span class="teller">' + teDoen + '</span>' : '') + '</h2>' + (rl.length ? rl.map((r) => {
+      const doen = r.status === 'ok' && !r.verwerkt;
+      return '<div class="rij"><span>' + esc(kortDatum(r.datum)) + ' · <b>' + esc(r.van) + '</b>' + (r.status === 'ok' ? ' → <b>' + esc(r.door) + '</b>' : '') +
+      '<br><span class="sub">' + esc(r.dienst) + '</span></span>' +
+      (doen ? '<span class="knoppen"><span class="label wacht">Nog in rooster zetten</span><button class="kleinknop" data-verwerkt="' + esc(r.id) + '">Aangepast</button></span>'
+        : '<span class="label ' + (r.status === 'ok' ? 'ok' : r.status === 'open' ? 'wacht' : 'vrij') + '">' +
+          ({ ok: 'Gewisseld', open: 'Open', nee: 'Niemand', weg: 'Ingetrokken' }[r.status] || r.status) + '</span>') + '</div>';
+    }).join('') : '<p class="sub" style="margin:0">Nog geen vervangingen.</p>') +
+      '<p class="sub klein">' + (f2.autowissel ? 'Een geaccepteerde vervanging wordt meteen in het rooster gezet.'
+        : 'Zet een geaccepteerde vervanging zelf in het rooster en tik dan op Aangepast.') + ' Alles staat ook in de spreadsheet "Vinkenkamp App - aanvragen en uren".</p>';
   }
   $('beheerVerlof').addEventListener('click', async (e) => {
     if (e.target.id === 'bRoosterTotOpslaan') {
@@ -524,6 +532,12 @@
     if (!b) return;
     b.closest('.knoppen').querySelectorAll('button').forEach((x) => { x.disabled = true; });
     if (await vraag('f2_verlof_besluit', { id: b.dataset.id, besluit: b.dataset.besluit })) toast(b.dataset.besluit === 'ok' ? 'Goedgekeurd ✓' : 'Afgewezen.');
+  });
+  $('beheerRuil').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-verwerkt]');
+    if (!b) return;
+    b.disabled = true;
+    if (await vraag('f2_ruil_verwerkt', { id: b.dataset.verwerkt })) toast('Verwerkt ✓', 'ok');
   });
   $('beheerBeschikbaar').addEventListener('click', (e) => {
     const m = e.target.closest('button[data-bmaand]');
@@ -643,7 +657,7 @@
     } else if (a === 'f2_ruil_antwoord') {
       const r = db.ruil.find((x) => x.id === v.id);
       if (!r || r.status !== 'open') return fout('Dit verzoek is al afgehandeld.');
-      if (v.antwoord === 'ja') { r.status = 'ok'; r.door = naam; db.meldingen.push({ aan: r.van, soort: 'ruil_ok', tekst: naam + ' neemt je dienst van ' + kortDatum(r.datum) + ' over.', wanneer: nu }); }
+      if (v.antwoord === 'ja') { r.status = 'ok'; r.door = naam; r.verwerkt = ''; db.meldingen.push({ aan: r.van, soort: 'ruil_ok', tekst: naam + ' neemt je dienst van ' + kortDatum(r.datum) + ' over.', wanneer: nu }); }
       else { r.afgewezen.push(naam); if (r.afgewezen.length >= r.aan.length) r.status = 'nee'; }
     } else if (a === 'f2_ruil_intrekken') {
       const r = db.ruil.find((x) => x.id === v.id && x.van === naam); if (r && r.status === 'open') r.status = 'weg';
@@ -658,6 +672,8 @@
       Object.keys(v.wijzigingen || {}).forEach((k) => { if (v.wijzigingen[k]) db.beschikbaar[naam][k] = v.wijzigingen[k]; else delete db.beschikbaar[naam][k]; });
     } else if (a === 'f2_gezien') {
       db.meldingen.forEach((m) => { if (m.aan === naam) m.gezien = true; });
+    } else if (a === 'f2_ruil_verwerkt') {
+      const r = db.ruil.find((x) => x.id === v.id); if (r) r.verwerkt = 'ja';
     } else if (a === 'f2_rooster_tot') {
       db.roosterTot = v.datum;
     } else if (a !== 'f2_lijst') return fout('Onbekende actie.');
@@ -667,7 +683,7 @@
     return {
       ok: true, sleutel: v.sleutel,
       f2: {
-        collegas: namen, roosterTot: roosterTot,
+        collegas: namen, roosterTot: roosterTot, autowissel: false,
         verlof: db.verlof.filter((x) => x.naam === naam),
         ruilIn: db.ruil.filter((r) => r.aan.indexOf(naam) >= 0 && r.afgewezen.indexOf(naam) < 0 && r.status === 'open'),
         ruilUit: db.ruil.filter((r) => r.van === naam),
