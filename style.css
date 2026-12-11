@@ -337,3 +337,6 @@ main.scherm:not([hidden]) > :nth-child(5) { animation-delay: .16s; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+.vastform { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 4px; }
+.vastform label { flex: 1; margin-bottom: 8px; font-size: 14px; }
+.vastform .kleinknop { margin-bottom: 8px; height: 52px; }

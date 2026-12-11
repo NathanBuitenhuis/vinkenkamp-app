@@ -474,6 +474,9 @@
     const open = (bh.verlof || []).filter((x) => x.status === 'open');
     const recent = (bh.verlof || []).filter((x) => x.status !== 'open').slice(0, 8);
     $('beheerVerlof').innerHTML = '<h2>Verlofaanvragen' + (open.length ? ' <span class="teller">' + open.length + '</span>' : '') + '</h2>' +
+      '<div class="vastform"><label>Rooster staat vast tot en met<input type="date" id="bRoosterTot" value="' + esc(bh.roosterTot || '') + '"></label>' +
+      '<button class="kleinknop" id="bRoosterTotOpslaan">Opslaan</button></div>' +
+      '<p class="sub klein" style="margin:-4px 0 12px">Collega\'s kunnen verlof aanvragen vanaf de dag erna.' + (bh.roosterTotVast ? '' : ' Nog niet ingesteld: nu standaard 4 weken vooruit.') + '</p>' +
       (open.length ? open.map((x) =>
         '<div class="rij"><span class="naam"><span class="avatar">' + esc(x.naam.charAt(0)) + '</span><span>' + esc(x.naam) +
         '<br><span class="sub">' + esc(kortDatum(x.van)) + (x.tot !== x.van ? ' – ' + esc(kortDatum(x.tot)) : '') + (x.reden ? ' · ' + esc(x.reden) : '') + '</span></span></span>' +
@@ -513,6 +516,10 @@
       '<p class="sub klein">Een geaccepteerde vervanging wordt meteen in de Sheet gezet. Alles staat ook in de tabbladen die met "App" beginnen.</p>';
   }
   $('beheerVerlof').addEventListener('click', async (e) => {
+    if (e.target.id === 'bRoosterTotOpslaan') {
+      if (await vraag('f2_rooster_tot', { datum: $('bRoosterTot').value })) toast('Opgeslagen ✓', 'ok');
+      return;
+    }
     const b = e.target.closest('button[data-besluit]');
     if (!b) return;
     b.closest('.knoppen').querySelectorAll('button').forEach((x) => { x.disabled = true; });
@@ -617,7 +624,7 @@
     }
     const bewaarDb = () => VK.schrijf(OPSLAG, db);
     const id = () => Math.random().toString(36).slice(2, 9);
-    const roosterTot = plusDagen(VK.vandaagIso(), 21);
+    const roosterTot = db.roosterTot || plusDagen(VK.vandaagIso(), 21);
     const fout = (t) => ({ ok: false, fout: t });
     db.uren[naam] = db.uren[naam] || {};
     db.beschikbaar[naam] = db.beschikbaar[naam] || {};
@@ -651,6 +658,8 @@
       Object.keys(v.wijzigingen || {}).forEach((k) => { if (v.wijzigingen[k]) db.beschikbaar[naam][k] = v.wijzigingen[k]; else delete db.beschikbaar[naam][k]; });
     } else if (a === 'f2_gezien') {
       db.meldingen.forEach((m) => { if (m.aan === naam) m.gezien = true; });
+    } else if (a === 'f2_rooster_tot') {
+      db.roosterTot = v.datum;
     } else if (a !== 'f2_lijst') return fout('Onbekende actie.');
     bewaarDb();
     const tb = {};
@@ -664,7 +673,7 @@
         ruilUit: db.ruil.filter((r) => r.van === naam),
         uren: db.uren[naam], beschikbaar: db.beschikbaar[naam], teamBeschikbaar: tb,
         meldingen: db.meldingen.filter((m) => m.aan === naam).reverse(),
-        beheer: naam === 'Sanne' ? { goedkeuren: true, verlof: db.verlof.slice().reverse(), beschikbaar: db.beschikbaar, ruil: db.ruil.slice().reverse() } : null,
+        beheer: naam === 'Sanne' ? { goedkeuren: true, roosterTot: roosterTot, roosterTotVast: !!db.roosterTot, verlof: db.verlof.slice().reverse(), beschikbaar: db.beschikbaar, ruil: db.ruil.slice().reverse() } : null,
       },
     };
   };
