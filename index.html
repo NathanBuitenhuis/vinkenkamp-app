@@ -152,10 +152,21 @@
     <p class="groet">Beheer</p>
     <p id="beheerFout" class="fout" hidden></p>
     <section id="pinMelding" class="kaart melding" hidden></section>
-    <section class="kaart">
-      <h2>Rooster aanpassen</h2>
-      <p class="sub">Het rooster pas je aan in de Google Sheet. De app neemt wijzigingen binnen 5 minuten over.</p>
-      <a id="knopSheet" class="hoofdknop knoplink" href="#" target="_blank" rel="noopener noreferrer">Rooster openen</a>
+    <section id="beheerPlan" class="kaart">
+      <h2>Planning maken</h2>
+      <p class="sub klein">Kies een dag en tik op een vakje om een dienst in te vullen, te wijzigen of leeg te maken. Met Bewaren komt het meteen in de Sheet.</p>
+      <div class="maandkop plankop">
+        <button class="pijl" data-pdag="-1" aria-label="Vorige dag">‹</button>
+        <label class="plandatum"><span id="planDagNaam"></span><input type="date" id="planDatum" aria-label="Datum"></label>
+        <button class="pijl" data-pdag="1" aria-label="Volgende dag">›</button>
+      </div>
+      <button id="planVorigeWeek" class="kleinknop">Neem over van vorige week</button>
+      <div id="planLijst" class="planlijst"><p class="sub">Laden…</p></div>
+      <div id="planActies" class="planacties" hidden>
+        <button id="planBewaar" class="hoofdknop">Bewaren</button>
+        <button id="planHerstel" class="kleinknop rood">Ongedaan maken</button>
+      </div>
+      <p class="sub klein">Liever in de Sheet zelf? <a id="knopSheet" href="#" target="_blank" rel="noopener noreferrer">Rooster openen</a></p>
     </section>
     <section id="beheerVerlof" class="kaart"></section>
     <section id="beheerBeschikbaar" class="kaart kalenderkaart"></section>

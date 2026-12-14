@@ -556,6 +556,120 @@
     if (d) { beheerDag = beheerDag === d.dataset.bdag ? null : d.dataset.bdag; tekenBeheer(); }
   });
 
+
+  /* ---------- beheer: planning maken ---------- */
+  let planDag = null;       // datum die open staat
+  let planData = null;      // { datum, cellen: [{id, naam, rol, tekst}] }
+  let planWijz = {};        // id -> nieuwe tekst (nog niet bewaard)
+  let planSugg = [];
+  let planLaden = 0;
+
+  function planOpen() { return Object.keys(planWijz).length; }
+  async function laadPlan(iso) {
+    if (planOpen() && !confirm('Je wijzigingen zijn nog niet bewaard. Toch naar een andere dag?')) { tekenPlan(); return; }
+    planDag = iso; planWijz = {}; planData = null;
+    const nr = ++planLaden;
+    tekenPlan();
+    const res = await vraag('f2_plan_dag', { datum: iso });
+    if (nr !== planLaden) return;
+    if (res) { planData = res.dag; if (res.suggesties) planSugg = res.suggesties; }
+    else planData = { datum: iso, cellen: [], fout: true };
+    tekenPlan();
+  }
+  function tekenPlan() {
+    if (!planDag) return;
+    $('planDatum').value = planDag;
+    $('planDagNaam').textContent = VK.mooiDatum(planDag);
+    const n = planOpen();
+    $('planActies').hidden = !n;
+    $('planBewaar').textContent = 'Bewaren (' + n + ')';
+    if (!planData) { $('planLijst').innerHTML = '<p class="sub">Laden…</p>'; return; }
+    if (planData.fout) { $('planLijst').innerHTML = '<p class="sub">Kon de planning niet ophalen.</p>'; return; }
+    if (!planData.cellen.length) { $('planLijst').innerHTML = '<p class="sub">Deze dag staat niet in de planning-Sheet. Voeg hem eerst toe in de Sheet.</p>'; return; }
+    const groepen = [];
+    planData.cellen.forEach((c) => {
+      const sleutel = c.naam + '|' + c.rol;
+      let g = groepen.find((x) => x.sleutel === sleutel);
+      if (!g) { g = { sleutel: sleutel, naam: c.naam, rol: c.rol, cellen: [] }; groepen.push(g); }
+      g.cellen.push(c);
+    });
+    $('planLijst').innerHTML = groepen.map((g) => '<div class="planrij"><div class="wie">' + esc(g.naam) + (g.rol ? '<small>' + esc(g.rol) + '</small>' : '') + '</div><div class="vakken">' +
+      g.cellen.map((c) => {
+        const anders = Object.prototype.hasOwnProperty.call(planWijz, c.id);
+        const t = anders ? planWijz[c.id] : c.tekst;
+        const soort = t ? (VK.soort(t) === 'werk' ? 'vol' : 'vrij') : '';
+        return '<button class="planvak ' + soort + (anders ? ' anders' : '') + '" data-plancel="' + esc(c.id) + '">' + (t ? esc(t) : '+') + '</button>';
+      }).join('') + '</div></div>').join('');
+  }
+  function zetPlanCel(id, tekst) {
+    const c = planData.cellen.find((x) => x.id === id);
+    if (!c) return;
+    tekst = String(tekst || '').trim();
+    if (tekst === c.tekst) delete planWijz[id]; else planWijz[id] = tekst;
+  }
+  $('planLijst').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-plancel]');
+    if (!b || !planData) return;
+    const c = planData.cellen.find((x) => x.id === b.dataset.plancel);
+    if (!c) return;
+    const nu = Object.prototype.hasOwnProperty.call(planWijz, c.id) ? planWijz[c.id] : c.tekst;
+    open('<h2>' + esc(c.naam) + (c.rol ? ' <span class="sub">' + esc(c.rol) + '</span>' : '') + '</h2>' +
+      '<p class="sub">' + esc(VK.mooiDatum(planDag)) + (c.tekst ? ' · nu in de Sheet: ' + esc(c.tekst) : '') + '</p>' +
+      '<label class="veld">Dienst<input id="pcTekst" type="text" maxlength="60" value="' + esc(nu) + '" placeholder="bijv. 12.00-20.00 uur" autocomplete="off"></label>' +
+      '<div class="suggesties">' + planSugg.map((t) => '<button data-sugg="' + esc(t) + '">' + esc(t) + '</button>').join('') +
+      '<button class="leeg" data-sugg="">Leeg</button></div>' +
+      '<button id="pcKlaar" class="hoofdknop">Klaar</button>');
+    const kies = (t) => { zetPlanCel(c.id, t); sluit(); tekenPlan(); };
+    $('velInhoud').querySelector('.suggesties').addEventListener('click', (ev) => {
+      const s = ev.target.closest('button[data-sugg]');
+      if (s) kies(s.dataset.sugg);
+    });
+    $('pcKlaar').addEventListener('click', () => kies($('pcTekst').value));
+    $('pcTekst').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') kies($('pcTekst').value); });
+  });
+  document.querySelector('#beheerPlan .plankop').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-pdag]');
+    if (b && planDag) laadPlan(plusDagen(planDag, +b.dataset.pdag));
+  });
+  $('planDatum').addEventListener('change', () => { if ($('planDatum').value) laadPlan($('planDatum').value); });
+  $('planHerstel').addEventListener('click', () => { planWijz = {}; tekenPlan(); });
+  $('planVorigeWeek').addEventListener('click', async () => {
+    if (!planData || !planData.cellen.length) return;
+    const b = $('planVorigeWeek'); b.disabled = true;
+    const res = await vraag('f2_plan_dag', { datum: plusDagen(planDag, -7) });
+    b.disabled = false;
+    if (!res || !res.dag) return;
+    // per persoon/rol de vakjes in dezelfde volgorde overnemen
+    const teller = {};
+    const vorig = {};
+    res.dag.cellen.forEach((c) => { const k = c.naam + '|' + c.rol; teller[k] = (teller[k] || 0) + 1; vorig[k + '|' + teller[k]] = c.tekst; });
+    const nu = {}; let n = 0;
+    planData.cellen.forEach((c) => {
+      const k = c.naam + '|' + c.rol; nu[k] = (nu[k] || 0) + 1;
+      const t = vorig[k + '|' + nu[k]];
+      if (t !== undefined && t !== c.tekst) { zetPlanCel(c.id, t); n++; }
+    });
+    tekenPlan();
+    toast(n ? n + ' vakjes overgenomen van ' + kortDatum(plusDagen(planDag, -7)) + '. Kijk ze na en tik op Bewaren.' : 'Vorige week was precies hetzelfde.');
+  });
+  $('planBewaar').addEventListener('click', async () => {
+    const wijz = Object.keys(planWijz).map((id) => ({ id: id, oud: planData.cellen.find((c) => c.id === id).tekst, nieuw: planWijz[id] }));
+    if (!wijz.length) return;
+    $('planBewaar').disabled = true;
+    const res = await vraag('f2_plan_zet', { datum: planDag, wijzigingen: wijz });
+    $('planBewaar').disabled = false;
+    if (res) {
+      planWijz = {}; planData = res.dag; tekenPlan();
+      confetti(); toast(res.melding || 'Bewaard in de planning.', 'ok');
+      VK.vernieuw(true);
+    } else {
+      // opnieuw ophalen wat er nu in de Sheet staat; jouw wijzigingen blijven staan
+      const nieuw = await vraag('f2_plan_dag', { datum: planDag }, true);
+      if (nieuw && nieuw.dag) { planData = nieuw.dag; Object.keys(planWijz).forEach((id) => { if (!planData.cellen.some((c) => c.id === id)) delete planWijz[id]; }); tekenPlan(); }
+    }
+  });
+  window.addEventListener('beforeunload', (e) => { if (planOpen()) { e.preventDefault(); e.returnValue = ''; } });
+
   /* ---------- venster onderin ---------- */
   function open(html) {
     $('velInhoud').innerHTML = '<button class="sluitknop" id="velSluit" aria-label="Sluiten">×</button>' + html;
@@ -624,7 +738,10 @@
   };
   VK.opScherm = function (id) {
     if (!f2) return;
-    if (id === 'schermBeheer') { tekenBeheer(); }
+    if (id === 'schermBeheer') {
+      tekenBeheer();
+      if (!planDag) laadPlan(f2.roosterTot ? plusDagen(f2.roosterTot, 1) : VK.vandaagIso()); else tekenPlan();
+    }
     if (id === 'schermBeschikbaar') {
       if (!kalGezet && f2.roosterTot) { kalGezet = true; kalMaand = eersteVanMaand(VK.datumVan(plusDagen(f2.roosterTot, 1))); }
       tekenKalender();
@@ -660,6 +777,26 @@
       if (v.van <= roosterTot) return fout('Dat rooster staat al vast. Vraag de planner.');
       if (String(v.reden || '').trim().length < 5) return fout('Vul een goede reden in.');
       db.verlof.push({ id: id(), naam: naam, van: v.van, tot: v.tot, reden: v.reden, status: 'open' });
+    } else if (a === 'f2_plan_dag' || a === 'f2_plan_zet') {
+      if (naam !== 'Sanne') return fout('Alleen voor beheerders.');
+      db.plan = db.plan || {};
+      const plek = [['Sanne', 'receptie'], ['Sanne', 'receptie'], ['Tim', ''], ['Lotte', 'bar'], ['Bram', 'keuken'], ['Eva', ''], ['Ruben', 'td']];
+      const dag = (iso) => {
+        const d = VK.datumVan(iso).getDay();
+        return { datum: iso, cellen: plek.map((p, i) => {
+          const cid = 'Planning!' + iso + '!' + i;
+          const std = (i + d) % 4 === 0 ? 'Vrij' : (i + d) % 3 === 0 ? '' : ['09.00-17.00 uur', '12.00-20.00 uur', '17.00-22.00 uur'][(i + d) % 3];
+          return { id: cid, naam: p[0], rol: p[1], tekst: cid in db.plan ? db.plan[cid] : std };
+        }) };
+      };
+      if (a === 'f2_plan_zet') {
+        const nu2 = dag(v.datum);
+        for (const w of v.wijzigingen) { const c = nu2.cellen.find((x) => x.id === w.id); if (!c) return fout('Die plek hoort niet bij deze dag.'); if (c.tekst !== w.oud) return fout('Iemand anders heeft net ' + c.naam + ' aangepast. Ververs en probeer opnieuw.'); }
+        v.wijzigingen.forEach((w) => { db.plan[w.id] = w.nieuw; });
+        bewaarDb();
+        return { ok: true, melding: v.wijzigingen.length === 1 ? 'Bewaard in de planning.' : v.wijzigingen.length + ' wijzigingen bewaard in de planning.', dag: dag(v.datum) };
+      }
+      return { ok: true, dag: dag(v.datum), suggesties: ['09.00-17.00 uur', '12.00-20.00 uur', '17.00-22.00 uur', '08.30-12.00 uur', 'Vrij'] };
     } else if (a === 'f2_verlof_intrekken') {
       db.verlof = db.verlof.filter((x) => !(x.id === v.id && x.naam === naam && x.status === 'open'));
     } else if (a === 'f2_verlof_besluit') {
