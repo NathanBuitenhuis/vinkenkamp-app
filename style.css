@@ -382,3 +382,7 @@ main.scherm:not([hidden]) > :nth-child(5) { animation-delay: .16s; }
 .suggesties { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
 .suggesties button { padding: 8px 12px; border-radius: 999px; border: 1.5px solid #08519e55; background: #fff; color: #08519e; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .suggesties button.leeg { border-color: #d9453b66; color: #d9453b; }
+
+/* ---------- meldingen aanzetten ---------- */
+.pushkaart { background: linear-gradient(135deg, #fff4ec, #fff); border: 1.5px solid #ca581733; }
+.pushkaart h2 { color: var(--oranje); }

@@ -445,7 +445,11 @@
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
     data = lees(OPSLAG_LOGIN) ? lees(OPSLAG_DATA) : null;
-    if (data) { render(); toonScherm('schermMijn'); vernieuw(true); }
+    if (data) {
+      render(); toonScherm('schermMijn'); vernieuw(true);
+      const doel = (location.hash || '').slice(1);
+      if (doel && window.VK && VK.naarSchermUitMelding) { history.replaceState(null, '', location.pathname); setTimeout(() => VK.naarSchermUitMelding(doel), 50); }
+    }
     else if (lees(OPSLAG_LOGIN)) { toonScherm('schermMijn'); vernieuw(false); }
     else toonLogin();
   });

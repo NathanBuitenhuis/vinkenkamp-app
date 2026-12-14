@@ -365,13 +365,20 @@
       const d2 = dagVan(datum);
       const w2 = werkItems(d2 && d2.mijn);
       const gepland = w2.length ? w2.reduce((s, i) => s + urenVan(i.tekst), 0) : (bestaand && bestaand.gepland) || 0;
-      $('uOpslaan').disabled = true;
-      const res = await vraag('f2_uren', { datum: datum, begin: $('uBegin').value, eind: $('uEind').value, pauze: +$('uPauze').value || 0,
-        notitie: $('uNotitie').value.trim(), gepland: gepland, geplandTekst: w2.map((i) => i.tekst).join(' en ') });
-      if (res) { sluit(); toast('Uren bewaard ✓', 'ok'); } else $('uOpslaan').disabled = false;
+      const verzoek = { datum: datum, begin: $('uBegin').value, eind: $('uEind').value, pauze: +$('uPauze').value || 0,
+        notitie: $('uNotitie').value.trim(), gepland: gepland, geplandTekst: w2.map((i) => i.tekst).join(' en ') };
+      // meteen tonen, op de achtergrond bewaren
+      const vorig = (f2.uren || {})[datum];
+      f2.uren = f2.uren || {};
+      f2.uren[datum] = { begin: verzoek.begin, eind: verzoek.eind, pauze: verzoek.pauze, notitie: verzoek.notitie, uren: u, gepland: gepland, geplandTekst: verzoek.geplandTekst };
+      VK.schrijf('vk_f2', f2); sluit(); tekenUren(); toast('Uren bewaard ✓', 'ok');
+      const res = await vraag('f2_uren', verzoek, true);
+      if (!res) { if (vorig) f2.uren[datum] = vorig; else delete f2.uren[datum]; VK.schrijf('vk_f2', f2); tekenUren(); toast('Uren konden niet bewaard worden. Probeer het opnieuw.', 'fout'); }
     });
     if (bestaand) $('uWissen').addEventListener('click', async () => {
-      if (await vraag('f2_uren', { datum: iso, wissen: true })) { sluit(); toast('Uren gewist.'); }
+      const vorig = f2.uren[iso];
+      delete f2.uren[iso]; VK.schrijf('vk_f2', f2); sluit(); tekenUren(); toast('Uren gewist.');
+      if (!await vraag('f2_uren', { datum: iso, wissen: true }, true)) { f2.uren[iso] = vorig; VK.schrijf('vk_f2', f2); tekenUren(); toast('Wissen lukte niet. Probeer het opnieuw.', 'fout'); }
     });
   }
   $('knopExtraUren').addEventListener('click', () => urenVenster(null));
@@ -565,16 +572,26 @@
   let planLaden = 0;
 
   function planOpen() { return Object.keys(planWijz).length; }
-  async function laadPlan(iso) {
-    if (planOpen() && !confirm('Je wijzigingen zijn nog niet bewaard. Toch naar een andere dag?')) { tekenPlan(); return; }
-    planDag = iso; planWijz = {}; planData = null;
+  const planCache = {};     // datum -> dag (snel terugbladeren)
+  async function haalPlanDag(iso, stil) {
+    const res = await vraag('f2_plan_dag', { datum: iso }, stil);
+    if (res && res.dag) { planCache[iso] = res.dag; if (res.suggesties) planSugg = res.suggesties; return res.dag; }
+    return null;
+  }
+  async function laadPlan(iso, opAchtergrond) {
+    if (!opAchtergrond && iso !== planDag && planOpen() && !confirm('Je wijzigingen zijn nog niet bewaard. Toch naar een andere dag?')) { tekenPlan(); return; }
+    if (iso !== planDag) planWijz = {};
+    planDag = iso;
+    planData = planCache[iso] || (opAchtergrond ? planData : null);
     const nr = ++planLaden;
     tekenPlan();
-    const res = await vraag('f2_plan_dag', { datum: iso });
+    const dag = await haalPlanDag(iso, !!planData);
     if (nr !== planLaden) return;
-    if (res) { planData = res.dag; if (res.suggesties) planSugg = res.suggesties; }
-    else planData = { datum: iso, cellen: [], fout: true };
+    if (dag) planData = dag;
+    else if (!planData) planData = { datum: iso, cellen: [], fout: true };
     tekenPlan();
+    // de dagen ernaast alvast ophalen, dan bladert het meteen
+    [1, -1].forEach((n) => { const d = plusDagen(iso, n); if (!planCache[d]) haalPlanDag(d, true); });
   }
   function tekenPlan() {
     if (!planDag) return;
@@ -659,7 +676,7 @@
     const res = await vraag('f2_plan_zet', { datum: planDag, wijzigingen: wijz });
     $('planBewaar').disabled = false;
     if (res) {
-      planWijz = {}; planData = res.dag; tekenPlan();
+      planWijz = {}; planData = res.dag; planCache[planDag] = res.dag; tekenPlan();
       confetti(); toast(res.melding || 'Bewaard in de planning.', 'ok');
       VK.vernieuw(true);
     } else {
@@ -669,6 +686,96 @@
     }
   });
   window.addEventListener('beforeunload', (e) => { if (planOpen()) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* ---------- wijzigingen van anderen (Sheet of app) meteen ophalen ---------- */
+  let versie = null;
+  let checkBezig = false;
+  async function checkVersie() {
+    if (checkBezig || document.hidden || !f2 || VK.DEMO) return;
+    const login = VK.lees(VK.OPSLAG_LOGIN);
+    if (!login || !login.sleutel) return;
+    checkBezig = true;
+    try {
+      const res = await vraag('f2_versie', null, true);
+      if (!res || !res.versie) return;
+      if (versie && res.versie !== versie) {
+        Object.keys(planCache).forEach((k) => { delete planCache[k]; });
+        VK.vernieuw(true);
+        laad();
+        if (planDag && !$('schermBeheer').hidden && !planOpen()) laadPlan(planDag, true);
+      }
+      versie = res.versie;
+    } finally { checkBezig = false; }
+  }
+  setInterval(checkVersie, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersie(); });
+
+  /* ---------- pushmeldingen ---------- */
+  const PUSH_KAN = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const STANDALONE = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  function b64NaarBytes(b64) {
+    const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+    const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  }
+  async function huidigAbonnement() {
+    if (!PUSH_KAN) return null;
+    try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch (e) { return null; }
+  }
+  async function tekenPush() {
+    const kaart = $('pushKaart');
+    if (!kaart || VK.DEMO) { if (kaart) kaart.hidden = true; return; }
+    let html = '';
+    if (!PUSH_KAN) {
+      html = IOS && !STANDALONE
+        ? '<h2>🔔 Meldingen op je telefoon</h2><p class="sub">Zet de app eerst op je beginscherm (Deel-knop → Zet op beginscherm). Open hem daar en zet dan hier de meldingen aan.</p>'
+        : '';
+    } else if (Notification.permission === 'denied') {
+      html = '<h2>🔔 Meldingen staan uit</h2><p class="sub">Je hebt meldingen voor deze app geblokkeerd. Zet ze aan in de instellingen van je telefoon (Meldingen → Vinkenkamp).</p>';
+    } else {
+      const sub = await huidigAbonnement();
+      if (!sub || Notification.permission !== 'granted') {
+        html = '<h2>🔔 Meldingen op je telefoon</h2><p class="sub">Krijg een seintje zodra iemand je vraagt om in te vallen, of als je verlof is goedgekeurd. Net als bij WhatsApp.</p>' +
+          '<button class="hoofdknop" id="pushAan">Zet meldingen aan</button>';
+      }
+    }
+    kaart.innerHTML = html;
+    kaart.hidden = !html;
+    const knop = $('pushAan');
+    if (knop) knop.addEventListener('click', zetPushAan);
+  }
+  async function zetPushAan() {
+    const knop = $('pushAan');
+    if (!f2 || !f2.pushSleutel) return toast('Even geduld, de app is nog aan het laden.', 'fout');
+    if (knop) knop.disabled = true;
+    try {
+      const toestemming = await Notification.requestPermission();
+      if (toestemming !== 'granted') { tekenPush(); return toast('Meldingen zijn niet aangezet.', 'fout'); }
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64NaarBytes(f2.pushSleutel) });
+      const res = await vraag('f2_push_aan', { sub: sub.toJSON(), toestel: (IOS ? 'iPhone' : /android/i.test(navigator.userAgent) ? 'Android' : 'Overig'), welkom: true });
+      if (res) { VK.schrijf('vk_push_dag', VK.vandaagIso()); confetti(); toast('Meldingen staan aan ✓ Je krijgt zo een testmelding.', 'ok'); }
+    } catch (e) {
+      toast('Meldingen aanzetten lukte niet op deze telefoon.', 'fout');
+    }
+    if (knop) knop.disabled = false;
+    tekenPush();
+  }
+  // één keer per dag doorgeven dat deze telefoon nog meldingen wil (ook na opnieuw inloggen)
+  async function pushBijwerken() {
+    if (!PUSH_KAN || VK.DEMO || Notification.permission !== 'granted' || VK.lees('vk_push_dag') === VK.vandaagIso()) return;
+    const sub = await huidigAbonnement();
+    if (!sub) return;
+    if (await vraag('f2_push_aan', { sub: sub.toJSON(), toestel: IOS ? 'iPhone' : 'Android' }, true)) VK.schrijf('vk_push_dag', VK.vandaagIso());
+  }
+  // tik op een melding: naar het goede scherm
+  const SCHERMEN = { verzoeken: 'schermVerzoeken', beheer: 'schermBeheer', rooster: 'schermMijn' };
+  VK.naarSchermUitMelding = function (naam) { const id = SCHERMEN[naam]; if (id && $(id)) VK.toonScherm(id); };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data && e.data.soort === 'open') VK.naarSchermUitMelding(e.data.scherm);
+  });
 
   /* ---------- venster onderin ---------- */
   function open(html) {
@@ -734,7 +841,7 @@
   VK.naRender = function () {
     if (!f2) f2 = VK.lees('vk_f2');
     if (f2) tekenAlles();
-    laad();
+    laad().then(() => { tekenPush(); pushBijwerken(); checkVersie(); });
   };
   VK.opScherm = function (id) {
     if (!f2) return;
@@ -747,6 +854,7 @@
       tekenKalender();
     }
     if (id === 'schermUren') tekenUren();
+    if (id === 'schermVerzoeken') tekenPush();
     if (id === 'schermVerzoeken' && (f2.meldingen || []).some((x) => !x.gezien)) {
       setTimeout(() => vraag('f2_gezien'), 1500);
     }
