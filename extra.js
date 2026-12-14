@@ -915,7 +915,7 @@
     } else if (a === 'f2_ruil_antwoord') {
       const r = db.ruil.find((x) => x.id === v.id);
       if (!r || r.status !== 'open') return fout('Dit verzoek is al afgehandeld.');
-      if (v.antwoord === 'ja') { r.status = 'ok'; r.door = naam; r.verwerkt = ''; db.meldingen.push({ aan: r.van, soort: 'ruil_ok', tekst: naam + ' neemt je dienst van ' + kortDatum(r.datum) + ' over.', wanneer: nu }); }
+      if (v.antwoord === 'ja') { r.status = 'ok'; r.door = naam; r.verwerkt = 'automatisch'; db.meldingen.push({ aan: r.van, soort: 'ruil_ok', tekst: naam + ' neemt je dienst van ' + kortDatum(r.datum) + ' over.', wanneer: nu }); }
       else { r.afgewezen.push(naam); if (r.afgewezen.length >= r.aan.length) r.status = 'nee'; }
     } else if (a === 'f2_ruil_intrekken') {
       const r = db.ruil.find((x) => x.id === v.id && x.van === naam); if (r && r.status === 'open') r.status = 'weg';
@@ -941,7 +941,7 @@
     return {
       ok: true, sleutel: v.sleutel,
       f2: {
-        collegas: namen, roosterTot: roosterTot, autowissel: false,
+        collegas: namen, roosterTot: roosterTot, autowissel: true,
         verlof: db.verlof.filter((x) => x.naam === naam),
         ruilIn: db.ruil.filter((r) => r.aan.indexOf(naam) >= 0 && r.afgewezen.indexOf(naam) < 0 && r.status === 'open'),
         ruilUit: db.ruil.filter((r) => r.van === naam),
