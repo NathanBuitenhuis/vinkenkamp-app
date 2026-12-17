@@ -840,7 +840,7 @@
   /* ---------- koppeling met app.js ---------- */
   VK.naRender = function () {
     if (!f2) f2 = VK.lees('vk_f2');
-    if (f2) tekenAlles();
+    if (f2) { try { tekenAlles(); } catch (e) { f2 = null; VK.wis('vk_f2'); } }
     laad().then(() => { tekenPush(); pushBijwerken(); checkVersie(); });
   };
   VK.opScherm = function (id) {

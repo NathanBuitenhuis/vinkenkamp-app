@@ -86,7 +86,11 @@
       delete res.sleutel;
       data = res;
       schrijf(OPSLAG_DATA, res);
-      render();
+      try { render(); } catch (e) {
+        wis(OPSLAG_DATA);
+        zetStatus('Er ging iets mis bij het tonen van je rooster. Tik op vernieuwen.');
+        return;
+      }
     } catch (e) {
       zetStatus(data ? 'Geen verbinding. Je ziet het rooster van ' + tijdTekst(data.bijgewerkt) + '.' : 'Geen verbinding. Probeer het later opnieuw.');
     }
@@ -186,7 +190,7 @@
     $('knopBeheer').hidden = !data.beheerder;
     zetStatus('Bijgewerkt: ' + tijdTekst(data.bijgewerkt) + (DEMO ? ' · testversie met voorbeeldnamen' : ''));
     if ($('schermLogin').hidden === false) toonScherm('schermMijn');
-    if (VK.naRender) VK.naRender();
+    if (VK.naRender) { try { VK.naRender(); } catch (e) { wis('vk_f2'); } }
   }
 
   function renderMijn() {
@@ -446,7 +450,14 @@
     }
     data = lees(OPSLAG_LOGIN) ? lees(OPSLAG_DATA) : null;
     if (data) {
-      render(); toonScherm('schermMijn'); vernieuw(true);
+      toonScherm('schermMijn');
+      try { render(); } catch (e) {
+        // opgeslagen rooster past niet meer bij deze versie: weggooien en vers ophalen
+        data = null; wis(OPSLAG_DATA); wis('vk_f2');
+        vernieuw(false);
+        return;
+      }
+      vernieuw(true);
       const doel = (location.hash || '').slice(1);
       if (doel && window.VK && VK.naarSchermUitMelding) { history.replaceState(null, '', location.pathname); setTimeout(() => VK.naarSchermUitMelding(doel), 50); }
     }
