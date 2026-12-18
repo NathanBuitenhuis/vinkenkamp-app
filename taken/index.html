@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Vinkenkamp Taken</title>
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="../icons/vink.svg?v=2" type="image/svg+xml">
+  <link rel="preload" href="../fonts/Sansita-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Taken">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="taken.css">
+</head>
+<body>
+  <div id="splash" class="splash" aria-hidden="true">
+    <div class="splashring"></div>
+    <img class="splashvogel" src="../icons/vink.svg" alt="">
+    <div class="splashtekst"><span class="naam">Vinkenkamp</span><span class="wat">Taken</span></div>
+  </div>
+
+  <header class="top">
+    <div class="merk">
+      <img src="../icons/vink.svg" alt="">
+      <div><span class="naam">Vinkenkamp</span><span class="wat">Taken</span></div>
+    </div>
+    <div class="topknoppen">
+      <button id="knopVernieuw" class="ikoonknop" hidden aria-label="Vernieuwen" title="Vernieuwen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 0 1 7.4 5H17v2h6V5h-2v2.3A10 10 0 1 0 22 12h-2a8 8 0 1 1-8-8Z"/></svg>
+      </button>
+      <a id="knopRooster" class="tekstknop" href="../" hidden>Rooster</a>
+    </div>
+  </header>
+
+  <div id="demoBalk" class="demobalk" hidden>Testversie met voorbeelden. Niets gaat naar de echte lijst.</div>
+
+  <!-- Inloggen (zelfde pincode als de rooster-app) -->
+  <main id="schermLogin" class="scherm" hidden>
+    <div class="kaart login">
+      <img class="vogel" src="../icons/vink.svg" alt="">
+      <h1>Taken</h1>
+      <p class="sub">Log in met dezelfde naam en pincode als in de rooster-app.</p>
+      <form id="formLogin" autocomplete="off">
+        <label>Naam <input id="invNaam" autocapitalize="words" required></label>
+        <label>Pincode <input id="invPin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6 cijfers" required></label>
+        <p id="loginFout" class="fout" hidden></p>
+        <button class="hoofdknop" type="submit">Inloggen</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Vandaag -->
+  <main id="schermVandaag" class="scherm" hidden>
+    <h1 id="groet">Goedemorgen</h1>
+    <p id="groetSub" class="sub"></p>
+    <div id="tellers" class="tellers"></div>
+    <section id="vandaagSpoed"></section>
+    <section id="vandaagMijn"></section>
+    <section id="vandaagAfd"></section>
+  </main>
+
+  <!-- Alle taken -->
+  <main id="schermTaken" class="scherm" hidden>
+    <h1>Alle taken</h1>
+    <input id="zoek" class="zoek" type="search" placeholder="Zoek op taak, plek of naam">
+    <div id="filterAfd" class="chips" role="tablist"></div>
+    <div id="filterStatus" class="chips klein" role="tablist"></div>
+    <div id="takenLijst"></div>
+  </main>
+
+  <!-- Objecten -->
+  <main id="schermObjecten" class="scherm" hidden>
+    <h1>Plekken</h1>
+    <p class="sub">Alle accommodaties, gebouwen en plekken op de camping. Tik voor taken en geschiedenis.</p>
+    <div id="objLegenda" class="legenda">
+      <span><i class="bol groen"></i>Schoon</span><span><i class="bol rood"></i>Vuil</span><span><i class="bol blauw"></i>Bezet</span><span><i class="bol oranje"></i>Open taken</span>
+    </div>
+    <div id="objLijst"></div>
+  </main>
+
+  <!-- Beheer -->
+  <main id="schermBeheer" class="scherm" hidden>
+    <h1>Beheer</h1>
+    <section id="beheerMijn" class="kaart"></section>
+    <section id="beheerStats" class="kaart"></section>
+    <section id="beheerHerhaal" class="kaart"></section>
+    <section id="beheerObjecten" class="kaart"></section>
+  </main>
+
+  <p id="status" class="status"></p>
+
+  <button id="knopMeld" class="meldknop" hidden aria-label="Nieuwe taak of storing melden">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z"/></svg>
+    <span>Melden</span>
+  </button>
+
+  <nav class="onder" id="nav" hidden>
+    <button data-scherm="schermVandaag" class="actief">
+      <span class="badgehouder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z"/></svg><span id="badge" class="badge" hidden></span></span>
+      Vandaag
+    </button>
+    <button data-scherm="schermTaken">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2v2H4V5Zm4 0h12v2H8V5Zm-4 6h2v2H4v-2Zm4 0h12v2H8v-2Zm-4 6h2v2H4v-2Zm4 0h12v2H8v-2Z"/></svg>
+      Taken
+    </button>
+    <button data-scherm="schermObjecten">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z"/></svg>
+      Plekken
+    </button>
+    <button data-scherm="schermBeheer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
+      Meer
+    </button>
+  </nav>
+
+  <div id="laag" class="laag" hidden>
+    <div class="vel" role="dialog" aria-modal="true">
+      <div class="greep"></div>
+      <button class="sluitknop" data-sluit aria-label="Sluiten">×</button>
+      <div id="velInhoud"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+
+  <script src="../config.js"></script>
+  <script src="demo.js"></script>
+  <script src="taken.js"></script>
+</body>
+</html>
